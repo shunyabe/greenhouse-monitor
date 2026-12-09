@@ -4,133 +4,135 @@
 <meta charset="utf-8">
 <title>温湿度計</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" id="themecolor" content="#2563c8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #f4f6f8;
-    --card: #ffffff;
-    --text: #1b2733;
-    --sub: #5d6b78;
-    --temp: #d9480f;
-    --humi: #1971c2;
-    --btn: #1971c2;
-    --btn-text: #ffffff;
-    --ok: #2b8a3e;
-    --ng: #c92a2a;
-    --line: #e1e6ea;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #101418;
-      --card: #1b2229;
-      --text: #eef2f5;
-      --sub: #9aa7b3;
-      --temp: #ff922b;
-      --humi: #74c0fc;
-      --btn: #4dabf7;
-      --btn-text: #0b1620;
-      --ok: #69db7c;
-      --ng: #ff8787;
-      --line: #2c3640;
-    }
-  }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; margin: 0; }
+  html { background: #0a1946; }
   body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", Roboto, sans-serif;
-    padding: env(safe-area-inset-top, 0px) 12px env(safe-area-inset-bottom, 0px);
+    background: linear-gradient(170deg, rgb(37,99,200) 0%, rgb(10,25,70) 100%) fixed;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+                 "Inter", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "tnum" 1;
+    font-variant-numeric: tabular-nums;
+    padding: env(safe-area-inset-top, 0px) 18px env(safe-area-inset-bottom, 0px);
     display: flex;
     flex-direction: column;
+    overflow: hidden;
   }
-  header { padding: 12px 4px 6px; display: flex; justify-content: space-between; align-items: center; }
-  h1 { font-size: 18px; margin: 0; }
-  #status { font-size: 14px; color: var(--sub); }
-  #status.ok { color: var(--ok); }
-  #status.ng { color: var(--ng); }
+
+  header { display: flex; justify-content: space-between; align-items: center; padding: 14px 2px 4px; }
+  .brand { font-size: 15px; font-weight: 600; letter-spacing: .04em; opacity: .9; }
+  #status {
+    font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.14);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    color: rgba(255,255,255,.85);
+  }
+  #status.ok { background: rgba(52,199,89,.28); color: #b9f5c8; }
+  #status.ng { background: rgba(255,69,58,.28); color: #ffd0cc; }
 
   main {
-    flex: 1;
-    display: grid;
-    gap: 10px;
-    min-height: 0;
-    padding: 4px 0 10px;
+    flex: 1; min-height: 0;
+    display: grid; gap: 14px; padding: 8px 0 10px;
     grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr 1fr;
+    grid-template-rows: auto 1.15fr auto;
   }
-  .card {
-    background: var(--card);
-    border-radius: 20px;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 8px;
+
+  .glass {
+    background: rgba(255,255,255,.13);
+    -webkit-backdrop-filter: blur(28px) saturate(1.5);
+    backdrop-filter: blur(28px) saturate(1.5);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 28px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.18);
   }
-  .label { font-size: 18px; color: var(--sub); margin-bottom: 2px; }
-  .value { font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
-           font-size: min(19vmin, 17vw); }
-  .unit { font-size: min(7vmin, 7vw); font-weight: 500; margin-left: 4px; }
-  #temp .value, #temp .unit { color: var(--temp); }
-  #humi .value, #humi .unit { color: var(--humi); }
+  .cap { font-size: 13px; font-weight: 500; letter-spacing: .14em; opacity: .7; }
+  b { font-weight: 500; }
 
-  .range {
-    display: flex; gap: 22px; margin-top: 10px;
-    padding-top: 8px; border-top: 1px solid var(--line);
-    font-variant-numeric: tabular-nums;
+  /* 天気 */
+  #weather { padding: 14px 18px; display: flex; flex-direction: column; justify-content: center; }
+  .place { font-size: 12px; letter-spacing: .08em; opacity: .7; margin-bottom: 6px; }
+  .wrow { display: flex; align-items: center; gap: 14px; }
+  #wicon { font-size: min(13vmin, 13vw); line-height: 1; }
+  #wlabel { font-size: min(5vmin, 5vw); font-weight: 600; }
+  #wtemps { font-size: min(4.2vmin, 4.2vw); margin-top: 3px; font-weight: 300; }
+  #wtemps .hi { font-weight: 600; }
+  #wtemps .lo { opacity: .7; }
+  #wrain { font-size: min(3.6vmin, 3.6vw); opacity: .7; margin-top: 2px; }
+  #wnote { font-size: 11px; opacity: .45; margin-top: 6px; }
+
+  /* 温度 (ヒーロー) */
+  #temp { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 0; }
+  #temp .big { line-height: 1; margin: 2px 0 14px; white-space: nowrap; }
+  #tv { font-size: min(34vmin, 30vw); font-weight: 200; letter-spacing: -.03em; }
+  .deg { font-size: min(18vmin, 16vw); font-weight: 200; vertical-align: top; position: relative; top: .1em; margin-left: 2px; opacity: .85; }
+  .bar { width: min(78%, 360px); }
+  .track {
+    position: relative; height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, #64b5ff, #5de0c0 35%, #ffd166 70%, #ff8a4c);
+    opacity: .95;
   }
-  .range div { text-align: center; }
-  .range small { display: block; font-size: 13px; color: var(--sub); }
-  .range b { font-size: min(6vmin, 6vw); font-weight: 600; }
+  .dot {
+    position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px;
+    border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3), 0 2px 8px rgba(0,0,0,.35);
+    transition: left .6s ease;
+  }
+  .bl { display: flex; justify-content: space-between; margin-top: 12px; font-size: 14px; font-weight: 300; opacity: .85; }
 
-  /* 天気パネル */
-  #weather { padding: 10px 12px; }
-  #weather .place { font-size: 13px; color: var(--sub); }
-  #weather .wrow { display: flex; align-items: center; gap: 12px; }
-  #wicon { font-size: min(14vmin, 14vw); line-height: 1; }
-  #wlabel { font-size: min(5.5vmin, 5.5vw); font-weight: 700; }
-  #wtemps { font-size: min(4.5vmin, 4.5vw); margin-top: 4px; font-variant-numeric: tabular-nums; }
-  #wtemps .hi { color: var(--temp); font-weight: 700; }
-  #wtemps .lo { color: var(--humi); font-weight: 700; }
-  #wrain { font-size: min(4vmin, 4vw); color: var(--sub); margin-top: 2px; }
-  #wnote { font-size: 12px; color: var(--sub); margin-top: 4px; }
+  /* 湿度 */
+  #humi { padding: 14px 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ringwrap { position: relative; width: min(34vmin, 36vw); height: min(34vmin, 36vw); margin: 8px 0 10px; }
+  .ringwrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .rt { fill: none; stroke: rgba(255,255,255,.18); stroke-width: 7; }
+  .rv { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round;
+        stroke-dasharray: 276.46; stroke-dashoffset: 276.46; transition: stroke-dashoffset .8s ease; }
+  .rnum { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #hv { font-size: min(10vmin, 10vw); font-weight: 300; letter-spacing: -.02em; }
+  .pct { font-size: min(4vmin, 4vw); font-weight: 300; opacity: .8; margin-left: 2px; }
+  .hl { display: flex; gap: 28px; font-size: 14px; font-weight: 300; opacity: .85; }
 
-  footer { text-align: center; padding: 4px 0 12px; }
+  footer { text-align: center; padding: 2px 0 14px; }
   button {
-    background: var(--btn); color: var(--btn-text);
-    border: 0; border-radius: 999px;
-    font-size: 18px; font-weight: 700;
-    padding: 13px 32px;
+    font-family: inherit; color: #fff; font-size: 16px; font-weight: 600;
+    background: rgba(255,255,255,.2);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,.28);
+    border-radius: 999px; padding: 13px 38px;
   }
-  #note { font-size: 13px; color: var(--sub); margin-top: 8px; min-height: 1.2em; }
+  button:active { background: rgba(255,255,255,.32); }
+  #note { font-size: 11px; opacity: .55; margin-top: 8px; min-height: 1.2em; }
 
-  /* 横長の画面: 左に天気、右に温度と湿度 */
+  /* 横向き: 左に天気 / 中央に温度 / 右に湿度 */
   @media (orientation: landscape) {
-    main {
-      grid-template-columns: 27% 1fr 1fr;
-      grid-template-rows: 1fr;
-    }
-    #weather { align-items: flex-start; }
-    #weather .wrow { flex-direction: column; align-items: flex-start; gap: 6px; }
-    #wicon { font-size: min(20vmin, 12vw); }
-    #wlabel { font-size: min(6vmin, 3vw); }
-    #wtemps { font-size: min(5vmin, 2.6vw); }
-    #wrain { font-size: min(4.5vmin, 2.3vw); }
-    .value { font-size: min(21vmin, 10vw); }
-    .unit { font-size: min(7vmin, 3.4vw); }
-    .range b { font-size: min(6vmin, 3vw); }
+    main { grid-template-columns: 27% 1fr 27%; grid-template-rows: 1fr; }
+    .wrow { flex-direction: column; align-items: flex-start; gap: 8px; }
+    #wicon { font-size: min(16vmin, 8vw); }
+    #wlabel { font-size: min(5vmin, 2.6vw); }
+    #wtemps { font-size: min(4.4vmin, 2.2vw); }
+    #wrain { font-size: min(3.8vmin, 1.9vw); }
+    #tv { font-size: min(40vmin, 14vw); }
+    .deg { font-size: min(20vmin, 7vw); }
+    .ringwrap { width: min(38vmin, 14vw); height: min(38vmin, 14vw); }
+    #hv { font-size: min(11vmin, 4.2vw); }
+    .pct { font-size: min(4.2vmin, 1.7vw); }
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>温湿度計</h1>
+  <div class="brand">温湿度計</div>
   <span id="status">未接続</span>
 </header>
 
 <main>
-  <div class="card" id="weather">
+  <section class="glass" id="weather">
     <div class="place" id="wplace">今日の天気</div>
     <div class="wrow">
       <div id="wicon">…</div>
@@ -141,25 +143,34 @@
       </div>
     </div>
     <div id="wnote"></div>
-  </div>
+  </section>
 
-  <div class="card" id="temp">
-    <div class="label">温度</div>
-    <div><span class="value" id="tv">--.-</span><span class="unit">&deg;C</span></div>
-    <div class="range">
-      <div><small>最低</small><b id="tmin">--.-</b></div>
-      <div><small>最高</small><b id="tmax">--.-</b></div>
+  <section id="temp">
+    <div class="cap">温 度</div>
+    <div class="big"><span id="tv">--.-</span><span class="deg">&deg;</span></div>
+    <div class="bar">
+      <div class="track"><div class="dot" id="tdot"></div></div>
+      <div class="bl">
+        <span>最低 <b id="tmin">--.-</b>&deg;</span>
+        <span>最高 <b id="tmax">--.-</b>&deg;</span>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <div class="card" id="humi">
-    <div class="label">湿度</div>
-    <div><span class="value" id="hv">--.-</span><span class="unit">%</span></div>
-    <div class="range">
-      <div><small>最低</small><b id="hmin">--.-</b></div>
-      <div><small>最高</small><b id="hmax">--.-</b></div>
+  <section class="glass" id="humi">
+    <div class="cap">湿 度</div>
+    <div class="ringwrap">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="rt" cx="50" cy="50" r="44"></circle>
+        <circle class="rv" id="ring" cx="50" cy="50" r="44"></circle>
+      </svg>
+      <div class="rnum"><div><span id="hv">--.-</span><span class="pct">%</span></div></div>
     </div>
-  </div>
+    <div class="hl">
+      <span>最低 <b id="hmin">--.-</b>%</span>
+      <span>最高 <b id="hmax">--.-</b>%</span>
+    </div>
+  </section>
 </main>
 
 <footer>
@@ -168,6 +179,7 @@
 </footer>
 
 <script>
+
 (function () {
   // ===== 設定: 天気予報の場所 (ここを自分の場所に変える) =====
   var PLACE_NAME = '備前市穂浪';
@@ -189,6 +201,54 @@
   var hminEl = document.getElementById('hmin');
   var hmaxEl = document.getElementById('hmax');
 
+  /* ---------- 見た目の更新 (背景色・リング・バー) ---------- */
+  var ring = document.getElementById('ring');
+  var tdot = document.getElementById('tdot');
+  var themeMeta = document.getElementById('themecolor');
+  var S = { t: null, h: null, tmin: null, tmax: null };
+  var RING_C = 2 * Math.PI * 44;
+  var STOPS = [
+    [-5, [30, 58, 138], [8, 15, 40]],
+    [10, [37, 99, 200], [10, 25, 70]],
+    [18, [14, 140, 160], [8, 45, 70]],
+    [24, [217, 119, 6], [60, 25, 10]],
+    [32, [220, 60, 30], [60, 12, 10]]
+  ];
+  function mixc(a, b, k) {
+    return [Math.round(a[0] + (b[0] - a[0]) * k),
+            Math.round(a[1] + (b[1] - a[1]) * k),
+            Math.round(a[2] + (b[2] - a[2]) * k)];
+  }
+  function rgb(c) { return 'rgb(' + c.join(',') + ')'; }
+  function paintBg(t) {
+    if (t === null) t = 10;
+    if (t < STOPS[0][0]) t = STOPS[0][0];
+    if (t > STOPS[STOPS.length - 1][0]) t = STOPS[STOPS.length - 1][0];
+    var i = 0;
+    while (i < STOPS.length - 2 && t > STOPS[i + 1][0]) i++;
+    var a = STOPS[i], b = STOPS[i + 1];
+    var k = (t - a[0]) / (b[0] - a[0]);
+    var top = mixc(a[1], b[1], k);
+    var bot = mixc(a[2], b[2], k);
+    document.body.style.background =
+      'linear-gradient(170deg, ' + rgb(top) + ' 0%, ' + rgb(bot) + ' 100%) fixed';
+    document.documentElement.style.background = rgb(bot);
+    if (themeMeta) themeMeta.setAttribute('content', rgb(top));
+  }
+  function refreshViz() {
+    paintBg(S.t);
+    if (S.h !== null) {
+      var hh = Math.max(0, Math.min(100, S.h));
+      ring.style.strokeDashoffset = (RING_C * (1 - hh / 100)).toFixed(1);
+    }
+    if (S.t !== null && S.tmin !== null && S.tmax !== null) {
+      var range = S.tmax - S.tmin;
+      var pos = range < 0.2 ? 50 : (S.t - S.tmin) / range * 100;
+      pos = Math.max(0, Math.min(100, pos));
+      tdot.style.left = pos.toFixed(0) + '%';
+    }
+  }
+
   var device = null;
   var buffer = '';
   var decoder = new TextDecoder('utf-8');
@@ -204,16 +264,22 @@
     var r = line.match(/^(TR|HR)\s+(-?[0-9.]+)\s+(-?[0-9.]+)/);
     if (r) {                       // 本体が記録した今日の最低・最高
       var lo = parseFloat(r[2]), hi = parseFloat(r[3]);
-      if (r[1] === 'TR') { tminEl.textContent = lo.toFixed(1); tmaxEl.textContent = hi.toFixed(1); }
-      else { hminEl.textContent = lo.toFixed(1); hmaxEl.textContent = hi.toFixed(1); }
+      if (r[1] === 'TR') {
+        tminEl.textContent = lo.toFixed(1); tmaxEl.textContent = hi.toFixed(1);
+        S.tmin = lo; S.tmax = hi;
+      } else {
+        hminEl.textContent = lo.toFixed(1); hmaxEl.textContent = hi.toFixed(1);
+      }
+      refreshViz();
       return;
     }
     var m = line.match(/(Temp|Humi)\s*:\s*(-?[0-9.]+)/);
     if (!m) return;
     var v = parseFloat(m[2]);
     if (isNaN(v)) return;
-    if (m[1] === 'Temp') tv.textContent = v.toFixed(1);
-    else hv.textContent = v.toFixed(1);
+    if (m[1] === 'Temp') { tv.textContent = v.toFixed(1); S.t = v; }
+    else { hv.textContent = v.toFixed(1); S.h = v; }
+    refreshViz();
     noteEl.textContent = '最終更新 ' + new Date().toLocaleTimeString('ja-JP');
   }
 
@@ -333,6 +399,7 @@
     }
   }
 
+  refreshViz();
   loadWeather();
   setInterval(loadWeather, 30 * 60 * 1000);
 })();
