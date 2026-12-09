@@ -174,7 +174,7 @@
     userDisconnected = false;
     try {
       device = await navigator.bluetooth.requestDevice({
-        filters: [{ namePrefix: 'XIAO' }],
+        filters: [{ services: [NUS] }, { namePrefix: 'XIAO' }],
         optionalServices: [NUS]
       });
       device.addEventListener('gattserverdisconnected', onDisconnected);
