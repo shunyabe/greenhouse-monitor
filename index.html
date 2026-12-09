@@ -177,6 +177,7 @@
 
   var NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
   var TX  = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+  var RX  = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 
   var statusEl = document.getElementById('status');
   var noteEl = document.getElementById('note');
@@ -193,52 +194,6 @@
   var decoder = new TextDecoder('utf-8');
   var userDisconnected = false;
 
-  /* ---------- 今日の最高・最低 ---------- */
-  var stats = { day: '', tmin: null, tmax: null, hmin: null, hmax: null };
-
-  function todayKey() {
-    var d = new Date();
-    var m = d.getMonth() + 1;
-    var day = d.getDate();
-    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
-  }
-
-  function loadStats() {
-    var key = todayKey();
-    stats = { day: key, tmin: null, tmax: null, hmin: null, hmax: null };
-    try {
-      var saved = localStorage.getItem('thermo-stats');
-      if (saved) {
-        var s = JSON.parse(saved);
-        if (s && s.day === key) stats = s;
-      }
-    } catch (e) {}
-  }
-
-  function saveStats() {
-    try { localStorage.setItem('thermo-stats', JSON.stringify(stats)); } catch (e) {}
-  }
-
-  function fmt(v) { return v === null ? '--.-' : v.toFixed(1); }
-
-  function showStats() {
-    tminEl.textContent = fmt(stats.tmin);
-    tmaxEl.textContent = fmt(stats.tmax);
-    hminEl.textContent = fmt(stats.hmin);
-    hmaxEl.textContent = fmt(stats.hmax);
-  }
-
-  function updateStat(kind, v) {
-    if (todayKey() !== stats.day) {   // 日付が変わったらリセット
-      stats = { day: todayKey(), tmin: null, tmax: null, hmin: null, hmax: null };
-    }
-    var minK = kind + 'min', maxK = kind + 'max';
-    if (stats[minK] === null || v < stats[minK]) stats[minK] = v;
-    if (stats[maxK] === null || v > stats[maxK]) stats[maxK] = v;
-    saveStats();
-    showStats();
-  }
-
   /* ---------- Bluetooth ---------- */
   function setStatus(text, cls) {
     statusEl.textContent = text;
@@ -246,12 +201,19 @@
   }
 
   function handleLine(line) {
+    var r = line.match(/^(TR|HR)\s+(-?[0-9.]+)\s+(-?[0-9.]+)/);
+    if (r) {                       // 本体が記録した今日の最低・最高
+      var lo = parseFloat(r[2]), hi = parseFloat(r[3]);
+      if (r[1] === 'TR') { tminEl.textContent = lo.toFixed(1); tmaxEl.textContent = hi.toFixed(1); }
+      else { hminEl.textContent = lo.toFixed(1); hmaxEl.textContent = hi.toFixed(1); }
+      return;
+    }
     var m = line.match(/(Temp|Humi)\s*:\s*(-?[0-9.]+)/);
     if (!m) return;
     var v = parseFloat(m[2]);
     if (isNaN(v)) return;
-    if (m[1] === 'Temp') { tv.textContent = v.toFixed(1); updateStat('t', v); }
-    else { hv.textContent = v.toFixed(1); updateStat('h', v); }
+    if (m[1] === 'Temp') tv.textContent = v.toFixed(1);
+    else hv.textContent = v.toFixed(1);
     noteEl.textContent = '最終更新 ' + new Date().toLocaleTimeString('ja-JP');
   }
 
@@ -272,6 +234,12 @@
     await ch.startNotifications();
     ch.addEventListener('characteristicvaluechanged', onData);
     buffer = '';
+    try {   // 本体に今の時刻を教える (日付の切り替えに使う)
+      var rxc = await service.getCharacteristic(RX);
+      var tz = -new Date().getTimezoneOffset() * 60;
+      var msg = 'T' + Math.floor(Date.now() / 1000) + ',' + tz;
+      await rxc.writeValue(new TextEncoder().encode(msg));
+    } catch (e) {}
     setStatus('接続中 ●', 'ok');
     btn.textContent = '切断する';
   }
@@ -365,8 +333,6 @@
     }
   }
 
-  loadStats();
-  showStats();
   loadWeather();
   setInterval(loadWeather, 30 * 60 * 1000);
 })();
