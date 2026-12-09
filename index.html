@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>温湿度計</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --text: #1b2733;
+    --sub: #5d6b78;
+    --temp: #d9480f;
+    --humi: #1971c2;
+    --btn: #1971c2;
+    --btn-text: #ffffff;
+    --ok: #2b8a3e;
+    --ng: #c92a2a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101418;
+      --card: #1b2229;
+      --text: #eef2f5;
+      --sub: #9aa7b3;
+      --temp: #ff922b;
+      --humi: #74c0fc;
+      --btn: #4dabf7;
+      --btn-text: #0b1620;
+      --ok: #69db7c;
+      --ng: #ff8787;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", Roboto, sans-serif;
+    padding: env(safe-area-inset-top, 0px) 12px env(safe-area-inset-bottom, 0px);
+    display: flex;
+    flex-direction: column;
+  }
+  header { padding: 14px 4px 6px; display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: 18px; margin: 0; }
+  #status { font-size: 14px; color: var(--sub); }
+  #status.ok { color: var(--ok); }
+  #status.ng { color: var(--ng); }
+  main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 6px 0 12px; min-height: 0; }
+  .card {
+    flex: 1;
+    background: var(--card);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 0;
+  }
+  .label { font-size: 20px; color: var(--sub); margin-bottom: 4px; }
+  .value { font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; font-size: 26vmin; }
+  .unit { font-size: 8vmin; font-weight: 500; margin-left: 6px; }
+  #temp .value, #temp .unit { color: var(--temp); }
+  #humi .value, #humi .unit { color: var(--humi); }
+  footer { text-align: center; padding: 6px 0 14px; }
+  button {
+    background: var(--btn); color: var(--btn-text);
+    border: 0; border-radius: 999px;
+    font-size: 18px; font-weight: 700;
+    padding: 14px 32px;
+  }
+  #note { font-size: 13px; color: var(--sub); margin-top: 10px; min-height: 1.2em; }
+  @media (orientation: landscape) {
+    main { flex-direction: row; }
+    .value { font-size: 30vmin; }
+    .unit { font-size: 9vmin; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>温湿度計</h1>
+  <span id="status">未接続</span>
+</header>
+
+<main>
+  <div class="card" id="temp">
+    <div class="label">温度</div>
+    <div><span class="value" id="tv">--.-</span><span class="unit">&deg;C</span></div>
+  </div>
+  <div class="card" id="humi">
+    <div class="label">湿度</div>
+    <div><span class="value" id="hv">--.-</span><span class="unit">%</span></div>
+  </div>
+</main>
+
+<footer>
+  <button id="btn">接続する</button>
+  <div id="note"></div>
+</footer>
+
+<script>
+(function () {
+  var NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+  var TX  = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+
+  var statusEl = document.getElementById('status');
+  var noteEl = document.getElementById('note');
+  var btn = document.getElementById('btn');
+  var tv = document.getElementById('tv');
+  var hv = document.getElementById('hv');
+
+  var device = null;
+  var buffer = '';
+  var decoder = new TextDecoder('utf-8');
+  var userDisconnected = false;
+
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = cls || '';
+  }
+
+  function handleLine(line) {
+    // 例: "Temp: 21.5 C" / "Humi: 45.0 %"
+    var m = line.match(/(Temp|Humi)\s*:\s*(-?[0-9.]+)/);
+    if (!m) return;
+    if (m[1] === 'Temp') tv.textContent = m[2];
+    else hv.textContent = m[2];
+    var d = new Date();
+    noteEl.textContent = '最終更新 ' + d.toLocaleTimeString('ja-JP');
+  }
+
+  function onData(event) {
+    buffer += decoder.decode(event.target.value);
+    var idx;
+    while ((idx = buffer.indexOf('\n')) >= 0) {
+      handleLine(buffer.slice(0, idx));
+      buffer = buffer.slice(idx + 1);
+    }
+  }
+
+  async function connectGatt() {
+    setStatus('接続中...', '');
+    var server = await device.gatt.connect();
+    var service = await server.getPrimaryService(NUS);
+    var ch = await service.getCharacteristic(TX);
+    await ch.startNotifications();
+    ch.addEventListener('characteristicvaluechanged', onData);
+    buffer = '';
+    setStatus('接続中 ●', 'ok');
+    btn.textContent = '切断する';
+  }
+
+  function onDisconnected() {
+    btn.textContent = '接続する';
+    if (userDisconnected) {
+      setStatus('未接続', '');
+      return;
+    }
+    setStatus('再接続中...', 'ng');
+    setTimeout(retry, 2000);
+  }
+
+  async function retry() {
+    if (!device || userDisconnected) return;
+    try {
+      await connectGatt();
+    } catch (e) {
+      setTimeout(retry, 3000);
+    }
+  }
+
+  async function start() {
+    userDisconnected = false;
+    try {
+      device = await navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: 'XIAO' }],
+        optionalServices: [NUS]
+      });
+      device.addEventListener('gattserverdisconnected', onDisconnected);
+      await connectGatt();
+    } catch (e) {
+      setStatus('未接続', '');
+      noteEl.textContent = '接続できませんでした: ' + (e && e.message ? e.message : e);
+    }
+  }
+
+  btn.addEventListener('click', function () {
+    if (device && device.gatt && device.gatt.connected) {
+      userDisconnected = true;
+      device.gatt.disconnect();
+    } else {
+      start();
+    }
+  });
+
+  if (!navigator.bluetooth) {
+    btn.disabled = true;
+    btn.style.opacity = 0.4;
+    setStatus('非対応', 'ng');
+    noteEl.textContent = 'iPhone/iPadでは「Bluefy」アプリで、AndroidではChromeで開いてください。';
+  }
+})();
+</script>
+</body>
+</html>
