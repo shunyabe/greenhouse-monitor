@@ -118,6 +118,11 @@
   .vl.first { transform: none; }
   .vl.last { transform: translateX(-100%); }
   #advice { font-size: 16px; font-weight: 700; line-height: 1.45; margin-top: 12px; }
+  #fits { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .fl { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--dim); }
+  .fl em { font-style: normal; color: var(--acc); font-family: var(--display); font-weight: 600; font-size: 13px; margin-left: 6px; transition: color .9s var(--ease); }
+  #fitnames { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1.55; margin-top: 4px; }
+  #fitnear { font-size: 12px; font-weight: 500; line-height: 1.6; margin-top: 8px; color: var(--dim); }
   .fine { font-size: 10px; color: var(--dim); letter-spacing: .06em; margin-top: 6px; }
 
   /* ---- 04 天気 ---- */
@@ -175,6 +180,7 @@
     .segs { height: min(56px, 7vh); margin-bottom: 14px; }
     .ruler { height: 52px; }
     #advice { font-size: 14px; margin-top: 8px; }
+    #fitnames { font-size: 15px; }
     .fine { display: none; }
     .foot { display: flex; flex-wrap: wrap; align-items: center; padding: 8px 0 8px; }
     .ticker { flex: 1; min-width: 0; }
@@ -194,6 +200,9 @@
     .ruler { height: 48px; }
     .mm b { font-size: 16px; }
     #advice { font-size: 11px; line-height: 1.35; }
+    #fits { margin-top: 8px; padding-top: 8px; }
+    #fitnames { font-size: 12px; line-height: 1.4; }
+    #fitnear { display: none; }
     #plant .zone { font-size: 12px; }
     #wicon { width: 30px; height: 30px; margin-bottom: 4px; }
     #wlabel { font-size: 13px; }
@@ -238,8 +247,13 @@
           <div class="big"><span id="vv">-.--</span><sup>kPa</sup></div>
         </div>
         <div class="gauge" id="gauge"><div class="vmk" id="vmk"></div><div class="zs" id="zs"></div></div>
-        <div id="advice">センサーにつなぐと、ここに山野草へのひとことが出ます</div>
-        <div class="fine">VPD＝空気の乾きやすさ。山野草向けの目安です。種類によって適した範囲は変わります</div>
+        <div id="advice">センサーにつなぐと、ここに植物へのひとことが出ます</div>
+        <div id="fits">
+          <div class="fl">いまの環境に合いそうな植物<em id="fitcount"></em></div>
+          <div id="fitnames">--</div>
+          <div id="fitnear"></div>
+        </div>
+        <div class="fine">VPD＝空気の乾きやすさ。どれも目安の値です。種類や時期、育て方で適した範囲は変わります</div>
       </section>
 
       <section class="blk" id="weather">
@@ -594,11 +608,11 @@
   // 飽差 = 空気がどれだけ水分を含めるか。小さい=蒸れやすい / 大きい=乾きやすい。単位 kPa
   var VMAX = 2.0;
   var ZONES = [
-    { to: 0.4, name: '多湿 蒸れ注意',       col: '#4b79c9' },
-    { to: 0.8, name: 'しっとり 山野草向き', col: '#b6f25c' },
-    { to: 1.2, name: 'やや乾き気味',         col: '#ffb547' },
-    { to: 1.6, name: '乾燥ぎみ',             col: '#ff8a3c' },
-    { to: 99,  name: '乾きすぎ',             col: '#ff5a3c' }
+    { to: 0.4, name: '蒸れぎみ',     col: '#4b79c9' },
+    { to: 0.8, name: '植物に快適',   col: '#b6f25c' },
+    { to: 1.2, name: 'やや乾き気味', col: '#ffb547' },
+    { to: 1.6, name: '乾燥ぎみ',     col: '#ff8a3c' },
+    { to: 99,  name: '乾きすぎ',     col: '#ff5a3c' }
   ];
   function calcVpd(t, h) {
     var svp = 0.6108 * Math.exp(17.27 * t / (t + 237.3));
@@ -616,31 +630,98 @@
     }
     gauge.insertAdjacentHTML('beforeend', labels);
   }
+  // 見出しの右に出す総合判定 (温度や湿度の危険を優先し、それ以外は飽差のゾーン)
+  function statusFor(t, h, z) {
+    if (t < 0)  return { text: '凍結注意', col: '#7cc4ff' };
+    if (t > 32) return { text: '高温注意', col: '#ff5a3c' };
+    if (t > 27) return { text: '暑め注意', col: '#ff8a3c' };
+    if (h > 92) return { text: '蒸れ注意', col: '#4b79c9' };
+    if (h < 30) return { text: '乾燥注意', col: '#ff8a3c' };
+    return { text: ZONES[z].name, col: ZONES[z].col };
+  }
   function adviceFor(t, h, v) {
     var z = zoneIndex(v);
-    if (t < 0) return '氷点下です。鉢や新芽が凍らないように注意してください。';
-    if (t > 32) return '高温です。山野草が傷みます。遮光と換気を急いで。';
-    if (t > 27) return '暑すぎます。遮光と換気で、温度を下げましょう。';
+    if (t < 0) return '氷点下です。鉢や新芽が凍らないように、保温や覆いを考えて。';
+    if (t > 32) return '高温です。多くの植物が傷みます。遮光と換気を急いで。';
+    if (t > 27) return '暑めです。遮光と換気で、温度を下げましょう。';
     if (h > 92) return '蒸れています。カビや根腐れが出やすいので、風を通して。';
-    if (h < 30) return '乾燥しています。葉先が傷む前に、鉢の乾きを確認して。';
+    if (h < 30) return '乾燥しています。鉢の乾きを確認して、加湿を考えて。';
     if (z === 0) return '少し蒸れ気味です。風を通して、鉢の水はけも確認して。';
-    if (z === 1) return t > 22 ? '暖かめです。直射日光を避けて、風を通しましょう。' : '山野草に合う、しっとりと涼しい環境です。';
+    if (z === 1) {
+      if (t > 22) return '暖かめですが、湿り気は良好です。直射日光を避けて、風を通して。';
+      if (t < 8) return '冷涼でしっとりした、落ち着いた環境です。';
+      return 'しっとりと穏やかな、育ちやすい環境です。';
+    }
     if (z === 2) return 'やや乾き気味です。鉢の乾き具合に気をつけて。';
     if (z === 3) return '乾燥ぎみです。霧吹きや遮光を考えましょう。';
     return '乾きすぎです。加湿と遮光をしてください。';
   }
+
+  /* ================= いまの環境に合いそうな植物 (50種・目安) ================= */
+  // [名前, 生育に快適な温度の下限, 上限(℃), 快適な湿度の下限, 上限(%)]  ※どれも一般的な目安です
+  var PLANTS = [
+    ['クリスマスローズ', 5, 20, 50, 75], ['カタクリ', 4, 18, 55, 80], ['フクジュソウ', 3, 18, 45, 70],
+    ['セツブンソウ', 3, 17, 45, 70], ['ミスミソウ(ユキワリソウ)', 4, 18, 50, 75], ['イワウチワ', 5, 20, 60, 85],
+    ['イワカガミ', 6, 20, 60, 85], ['ニホンサクラソウ', 8, 22, 60, 85], ['スミレ', 8, 24, 50, 75],
+    ['ユキノシタ', 8, 24, 55, 80], ['ホトトギス', 10, 26, 55, 80], ['ギボウシ', 10, 26, 55, 80],
+    ['ミヤコワスレ', 8, 24, 55, 80], ['エビネ', 10, 25, 55, 80], ['シュンラン', 8, 24, 45, 70],
+    ['シラン', 10, 27, 50, 75], ['ヤブソテツ(シダ)', 10, 26, 60, 85], ['ヤマアジサイ', 10, 26, 55, 80],
+    ['アジサイ', 12, 28, 55, 80], ['コケモモ', 5, 22, 55, 80], ['ブルーベリー', 10, 28, 50, 75],
+    ['ツツジ・サツキ', 10, 27, 50, 75], ['シャクナゲ', 8, 24, 55, 80], ['ツバキ', 8, 26, 50, 75],
+    ['ヒューケラ', 8, 26, 50, 75], ['クレマチス', 10, 27, 45, 70], ['パンジー・ビオラ', 5, 20, 45, 70],
+    ['シクラメン', 8, 20, 45, 70], ['フクシア', 10, 25, 55, 80], ['ゼラニウム', 10, 28, 40, 65],
+    ['ラベンダー', 12, 28, 35, 60], ['ローズマリー', 10, 28, 30, 55], ['タイム', 10, 28, 30, 55],
+    ['ミント', 12, 28, 55, 80], ['センペルビウム', 8, 26, 30, 55], ['セダム', 12, 30, 25, 50],
+    ['ガーベラ', 12, 26, 45, 70], ['カーネーション', 10, 24, 45, 65], ['イチゴ', 10, 25, 55, 75],
+    ['レタス', 8, 22, 55, 80], ['ホウレンソウ', 8, 22, 55, 75], ['バジル', 18, 30, 50, 70],
+    ['トマト', 18, 28, 55, 75], ['キュウリ', 20, 30, 65, 85], ['シンビジウム', 10, 27, 50, 70],
+    ['コチョウラン', 18, 28, 50, 75], ['セントポーリア', 18, 26, 50, 70], ['ベゴニア', 15, 27, 50, 75],
+    ['ポトス', 18, 30, 45, 75], ['サボテン', 10, 32, 20, 50]
+  ];
+  function findFits(t, h) {
+    var fit = [], near = [], i, p, dt, dh;
+    for (i = 0; i < PLANTS.length; i++) {
+      p = PLANTS[i];
+      dt = t < p[1] ? p[1] - t : (t > p[2] ? t - p[2] : 0);
+      dh = h < p[3] ? p[3] - h : (h > p[4] ? h - p[4] : 0);
+      if (dt === 0 && dh === 0) {
+        var ct = Math.abs(t - (p[1] + p[2]) / 2) / (p[2] - p[1]);
+        var ch = Math.abs(h - (p[3] + p[4]) / 2) / (p[4] - p[3]);
+        fit.push({ n: p[0], s: ct + ch });
+      } else if (dt <= 3 && dh <= 8) {
+        var hint = dt > 0 ? (t > p[2] ? '涼しいと' : '暖かいと') : (h < p[3] ? 'しっとりすると' : '乾き気味だと');
+        near.push({ n: p[0], hint: hint, s: dt / 3 + dh / 8 });
+      }
+    }
+    fit.sort(function (a, b) { return a.s - b.s; });
+    near.sort(function (a, b) { return a.s - b.s; });
+    return { fit: fit, near: near };
+  }
+  function showFits(t, h) {
+    var r = findFits(t, h), i, names = [], near = [];
+    for (i = 0; i < r.fit.length && i < 8; i++) names.push(r.fit[i].n);
+    $('fitcount').textContent = r.fit.length + '種';
+    $('fitnames').textContent = r.fit.length
+      ? names.join('・') + (r.fit.length > 8 ? '  ほか' + (r.fit.length - 8) + '種' : '')
+      : '登録している50種の中に、ぴったり合う植物はありません';
+    for (i = 0; i < r.near.length && i < 4; i++) near.push(r.near[i].n + '(' + r.near[i].hint + ')');
+    $('fitnear').textContent = near.length ? 'あと少しで合う: ' + near.join('、') : '';
+  }
+
   function placeVpd() {
     if (S.t === null || S.h === null) return;
     var v = calcVpd(S.t, S.h), z = zoneIndex(v);
     tween(vvEl, v, 2);
-    vzone.textContent = ZONES[z].name;
-    vzone.style.color = ZONES[z].col;
+    var st = statusFor(S.t, S.h, z);
+    vzone.textContent = st.text;
+    vzone.style.color = st.col;
     var kids = zs.children;
     for (var i = 0; i < kids.length; i++) { if (i === z) kids[i].classList.add('on'); else kids[i].classList.remove('on'); }
     var frac = Math.max(0, Math.min(1, v / VMAX));
     vmk.style.transform = 'translate3d(' + (frac * zs.clientWidth).toFixed(1) + 'px,0,0)';
     adviceEl.textContent = adviceFor(S.t, S.h, v);
     S.v = v;
+    showFits(S.t, S.h);
   }
 
   /* ================= ティッカー ================= */
