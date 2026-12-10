@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
-<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=satoshi@400,500,700&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@300,400,500,600,700&f[]=satoshi@400,500,700&display=swap">
 <style>
   :root {
     --bg: #0b110d;
@@ -19,6 +19,7 @@
     --btnbg: var(--acc);
     --btnfg: #0b110d;
     --num: min(26vw, 13vh);
+    --num-weight: 500;   /* 数字の太さ: 300=細い / 400=標準 / 500=ミディアム / 700=太い */
     --ease: cubic-bezier(.22, 1, .36, 1);
     --spring: cubic-bezier(.34, 1.56, .64, 1);
     --display: "Clash Display", "Satoshi", -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
@@ -66,8 +67,8 @@
   .hd .idx { color: var(--dim); margin-right: 10px; }
   .hd .en { color: var(--dim); font-weight: 500; margin-left: 8px; letter-spacing: .14em; font-size: 10px; }
   .mood { font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0; color: var(--acc); transition: color .9s var(--ease); }
-  .big { font-family: var(--display); font-weight: 700; line-height: .84; letter-spacing: -.04em; white-space: nowrap; }
-  .big sup { font-size: .3em; letter-spacing: 0; font-weight: 600; vertical-align: top; position: relative; top: .35em; margin-left: .1em; color: var(--acc); transition: color .9s var(--ease); }
+  .big { font-family: var(--display); font-weight: var(--num-weight); line-height: .84; letter-spacing: -.035em; white-space: nowrap; }
+  .big sup { font-size: .3em; letter-spacing: 0; font-weight: 500; vertical-align: top; position: relative; top: .35em; margin-left: .1em; color: var(--acc); transition: color .9s var(--ease); }
   .mm { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--dim); }
   .mm b { font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: 0; margin-left: 8px; color: var(--fg); }
 
@@ -219,11 +220,7 @@
     <section class="blk" id="temp">
       <div class="hd"><span><span class="idx">01</span>温度<span class="en">TEMPERATURE</span></span><span class="mood" id="tmood">--</span></div>
       <div class="row"><div class="big"><span id="tv">--.-</span><sup>&deg;C</sup></div></div>
-      <div class="ruler" id="truler">
-        <div class="rail"></div>
-        <div class="band" id="tband" style="left:0;width:0"></div>
-        <div class="mk" id="tmk"></div>
-      </div>
+      <div class="segs" id="tsegs"></div>
       <div class="mm"><span>LOW<b id="tmin">--.-</b></span><span>HIGH<b id="tmax">--.-</b></span></div>
     </section>
 
@@ -241,8 +238,8 @@
           <div class="big"><span id="vv">-.--</span><sup>kPa</sup></div>
         </div>
         <div class="gauge" id="gauge"><div class="vmk" id="vmk"></div><div class="zs" id="zs"></div></div>
-        <div id="advice">センサーにつなぐと、ここに植物へのひとことが出ます</div>
-        <div class="fine">VPD＝空気の乾きやすさ。目安の値です。作物によって適した範囲は変わります</div>
+        <div id="advice">センサーにつなぐと、ここに山野草へのひとことが出ます</div>
+        <div class="fine">VPD＝空気の乾きやすさ。山野草向けの目安です。種類によって適した範囲は変わります</div>
       </section>
 
       <section class="blk" id="weather">
@@ -285,7 +282,7 @@
   var statusEl = $('status'), noteEl = $('note'), btn = $('btn'), btnLabel = $('btnlabel');
   var tv = $('tv'), hv = $('hv');
   var tminEl = $('tmin'), tmaxEl = $('tmax'), hminEl = $('hmin'), hmaxEl = $('hmax');
-  var tband = $('tband'), tmk = $('tmk'), truler = $('truler'), segsEl = $('segs');
+  var tsegsEl = $('tsegs'), segsEl = $('segs');
   var tmood = $('tmood'), hmood = $('hmood'), track = $('track');
   var vvEl = $('vv'), vzone = $('vmood'), vmk = $('vmk'), gauge = $('gauge'), zs = $('zs'), adviceEl = $('advice'), vmood = $('vmood');
   var root = document.documentElement;
@@ -296,7 +293,7 @@
   var weatherText = '';
 
   /* ================= 色: 背景は深い緑黒で固定。アクセント色だけ気温で変わる ================= */
-  var ACC = [[0, [124, 196, 255]], [10, [110, 224, 208]], [17, [182, 242, 92]], [24, [255, 181, 71]], [32, [255, 90, 60]]];
+  var ACC = [[0, [124, 196, 255]], [8, [110, 224, 208]], [15, [182, 242, 92]], [22, [255, 181, 71]], [30, [255, 90, 60]]];
   function mixc(a, b, k) {
     return [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k), Math.round(a[2] + (b[2] - a[2]) * k)];
   }
@@ -556,64 +553,52 @@
     el._raf = requestAnimationFrame(step);
   }
 
-  /* ================= 温度の目盛り (0〜40℃) ================= */
-  var TMIN = 0, TMAX = 40;
-  function buildRuler() {
-    var html = '';
-    for (var v = TMIN; v <= TMAX; v += 5) {
-      var left = (v - TMIN) / (TMAX - TMIN) * 100;
-      html += '<div class="tk" style="left:' + left + '%"></div>';
-      if (v % 10 === 0) {
-        var cls = v === TMIN ? 'tl first' : (v === TMAX ? 'tl last' : 'tl');
-        html += '<div class="' + cls + '" style="left:' + left + '%">' + v + '</div>';
-      }
-    }
-    truler.insertAdjacentHTML('beforeend', html);
-  }
-  function pct(v) { return Math.max(0, Math.min(1, (v - TMIN) / (TMAX - TMIN))); }
-  function placeRuler() {
-    if (S.t !== null) tmk.style.transform = 'translate3d(' + (pct(S.t) * truler.clientWidth).toFixed(1) + 'px,0,0)';
-    if (S.tmin !== null && S.tmax !== null) {
-      var l = pct(S.tmin) * 100, w = Math.max(0.8, (pct(S.tmax) - pct(S.tmin)) * 100);
-      tband.style.left = l + '%';
-      tband.style.width = w + '%';
-    }
-  }
-
-  /* ================= 湿度の縦バー (25本) ================= */
-  var NSEG = 25, segEls = [];
-  function buildSegs() {
+  /* ================= 温度・湿度の縦バー (どちらも25本・同じ表現) ================= */
+  var NSEG = 25, TMIN = 0, TMAX = 40;
+  var tsegEls = [], segEls = [];
+  function makeSegs(container) {
     var html = '';
     for (var i = 0; i < NSEG; i++) html += '<div class="seg"></div>';
-    segsEl.innerHTML = html;
-    segEls = segsEl.children;
+    container.innerHTML = html;
+    return container.children;
   }
-  function placeSegs() {
-    if (S.h === null) return;
-    var n = Math.round(Math.max(0, Math.min(100, S.h)) / 100 * NSEG);
-    var a = S.hmin === null ? -1 : Math.min(NSEG - 1, Math.floor(S.hmin / 100 * NSEG));
-    var b = S.hmax === null ? -1 : Math.min(NSEG - 1, Math.floor(S.hmax / 100 * NSEG));
+  function buildSegs() { tsegEls = makeSegs(tsegsEl); segEls = makeSegs(segsEl); }
+  function idxOf(frac) { return Math.min(NSEG - 1, Math.floor(Math.max(0, Math.min(1, frac)) * NSEG)); }
+  function paintSegs(els, frac, loFrac, hiFrac) {
+    var n = Math.round(Math.max(0, Math.min(1, frac)) * NSEG);
+    var a = loFrac === null ? -1 : idxOf(loFrac);
+    var b = hiFrac === null ? -1 : idxOf(hiFrac);
     for (var i = 0; i < NSEG; i++) {
-      var el = segEls[i];
+      var el = els[i];
       el.style.transitionDelay = reduce ? '0ms' : (i * 14) + 'ms';
       if (i < n) el.classList.add('lit'); else el.classList.remove('lit');
       if (i === a || i === b) el.classList.add('m'); else el.classList.remove('m');
     }
   }
+  function placeSegs() {
+    if (S.t !== null) {
+      paintSegs(tsegEls, (S.t - TMIN) / (TMAX - TMIN),
+        S.tmin === null ? null : (S.tmin - TMIN) / (TMAX - TMIN),
+        S.tmax === null ? null : (S.tmax - TMIN) / (TMAX - TMIN));
+    }
+    if (S.h !== null) {
+      paintSegs(segEls, S.h / 100, S.hmin === null ? null : S.hmin / 100, S.hmax === null ? null : S.hmax / 100);
+    }
+  }
 
   /* ================= ひとこと (気温・湿度の印象) ================= */
-  function tempWord(t) { return t < 5 ? '寒い' : t < 12 ? '肌寒い' : t < 20 ? '涼しい' : t < 26 ? '快適' : t < 31 ? '暖かい' : '暑い'; }
-  function humiWord(h) { return h < 30 ? '乾燥' : h < 45 ? 'カラッと' : h < 60 ? '快適' : h < 75 ? 'しっとり' : 'じめじめ'; }
+  function tempWord(t) { return t < 0 ? '氷点下' : t < 8 ? '冷涼' : t < 20 ? '快適' : t < 25 ? 'やや暖かい' : t < 30 ? '暑め' : '高温'; }
+  function humiWord(h) { return h < 35 ? '乾燥' : h < 55 ? 'やや乾き' : h < 82 ? 'しっとり' : h < 92 ? '多湿ぎみ' : '蒸れ注意'; }
 
   /* ================= 植物環境: VPD (飽差) ================= */
   // 飽差 = 空気がどれだけ水分を含めるか。小さい=蒸れやすい / 大きい=乾きやすい。単位 kPa
   var VMAX = 2.0;
   var ZONES = [
-    { to: 0.4, name: '多湿 蒸散しにくい', col: '#4b79c9' },
-    { to: 0.8, name: '苗・挿し木向き',   col: '#3fbfa8' },
-    { to: 1.2, name: '生育期に良好',     col: '#b6f25c' },
-    { to: 1.6, name: 'やや乾燥',         col: '#ffb547' },
-    { to: 99,  name: '乾燥しすぎ',       col: '#ff5a3c' }
+    { to: 0.4, name: '多湿 蒸れ注意',       col: '#4b79c9' },
+    { to: 0.8, name: 'しっとり 山野草向き', col: '#b6f25c' },
+    { to: 1.2, name: 'やや乾き気味',         col: '#ffb547' },
+    { to: 1.6, name: '乾燥ぎみ',             col: '#ff8a3c' },
+    { to: 99,  name: '乾きすぎ',             col: '#ff5a3c' }
   ];
   function calcVpd(t, h) {
     var svp = 0.6108 * Math.exp(17.27 * t / (t + 237.3));
@@ -632,17 +617,17 @@
     gauge.insertAdjacentHTML('beforeend', labels);
   }
   function adviceFor(t, h, v) {
-    if (t < 3) return '低温です。霜や凍結に注意。保温を考えてください。';
-    if (t > 35) return '高温です。換気や遮光を急いでください。';
-    if (h > 90) return '多湿です。結露やカビ・病気が出やすい状態。換気を。';
-    if (t > 30) return '暑めです。換気して温度を下げましょう。';
-    if (h < 25) return '乾燥しています。葉がしおれやすいので、加湿や潅水を。';
     var z = zoneIndex(v);
-    if (z === 0) return '蒸れやすい空気です。風を通して湿度を下げましょう。';
-    if (z === 1) return '苗や挿し木に向いた、しっとりした環境です。';
-    if (z === 2) return '植物が育ちやすい、ちょうどよい環境です。';
-    if (z === 3) return 'やや乾き気味です。水やりのタイミングに気をつけて。';
-    return '乾きすぎです。加湿・遮光・潅水を考えましょう。';
+    if (t < 0) return '氷点下です。鉢や新芽が凍らないように注意してください。';
+    if (t > 32) return '高温です。山野草が傷みます。遮光と換気を急いで。';
+    if (t > 27) return '暑すぎます。遮光と換気で、温度を下げましょう。';
+    if (h > 92) return '蒸れています。カビや根腐れが出やすいので、風を通して。';
+    if (h < 30) return '乾燥しています。葉先が傷む前に、鉢の乾きを確認して。';
+    if (z === 0) return '少し蒸れ気味です。風を通して、鉢の水はけも確認して。';
+    if (z === 1) return t > 22 ? '暖かめです。直射日光を避けて、風を通しましょう。' : '山野草に合う、しっとりと涼しい環境です。';
+    if (z === 2) return 'やや乾き気味です。鉢の乾き具合に気をつけて。';
+    if (z === 3) return '乾燥ぎみです。霧吹きや遮光を考えましょう。';
+    return '乾きすぎです。加湿と遮光をしてください。';
   }
   function placeVpd() {
     if (S.t === null || S.h === null) return;
@@ -674,7 +659,6 @@
 
   function refresh() {
     paintColors(S.t);
-    placeRuler();
     placeSegs();
     placeVpd();
     if (S.t !== null) tmood.textContent = tempWord(S.t);
@@ -867,12 +851,11 @@
   tickClock();
   setInterval(tickClock, 20000);
   $('plantname').textContent = PLACE_NAME;
-  buildRuler();
   buildSegs();
   buildGauge();
   applyWeather();
   refresh();
-  window.addEventListener('resize', function () { placeRuler(); placeVpd(); if (ctx) { sizeCanvas(); seedFx(); startFx(); } });
+  window.addEventListener('resize', function () { placeVpd(); if (ctx) { sizeCanvas(); seedFx(); startFx(); } });
   setInterval(applyWeather, 10 * 60 * 1000);   // 昼夜の切り替え
   loadWeather();
   setInterval(loadWeather, 30 * 60 * 1000);
