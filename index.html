@@ -16,20 +16,26 @@
     --dim: rgba(233, 241, 228, .55);
     --line: rgba(233, 241, 228, .22);
     --acc: #b6f25c;
+    --btnbg: var(--acc);
+    --btnfg: #0b110d;
+    --num: min(26vw, 13vh);
     --ease: cubic-bezier(.22, 1, .36, 1);
     --spring: cubic-bezier(.34, 1.56, .64, 1);
     --display: "Clash Display", "Satoshi", -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
     --body: "Satoshi", -apple-system, "Hiragino Sans", "Noto Sans JP", Roboto, sans-serif;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html { background: var(--bg); }
+  html { background: var(--bg); transition: background-color 1.2s var(--ease); }
   body {
     margin: 0; background: var(--bg); color: var(--fg);
     font-family: var(--body); font-weight: 500;
     -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums;
+    transition: background-color 1.2s var(--ease), color 1.2s var(--ease);
   }
+  #fx { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
   .app {
     display: flex; flex-direction: column;
+    position: relative; z-index: 1;
     min-height: 100vh; min-height: 100dvh;
     padding: env(safe-area-inset-top, 0px) 20px env(safe-area-inset-bottom, 0px);
   }
@@ -66,8 +72,8 @@
   .mm b { font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: 0; margin-left: 8px; color: var(--fg); }
 
   /* ---- 01 温度 ---- */
-  #temp .num { padding: 14px 0 12px; display: flex; align-items: center; }
-  #temp .big { font-size: min(34vw, 23vh); }
+  .row { display: flex; justify-content: space-between; align-items: flex-end; padding: 14px 0 14px; }
+  .big { font-size: var(--num); }
   .ruler { position: relative; height: 58px; margin: 2px 0 4px; }
   .rail { position: absolute; left: 0; right: 0; top: 19px; height: 1px; background: var(--line); }
   .band { position: absolute; top: 12px; height: 16px; background: var(--acc); border-radius: 2px;
@@ -83,8 +89,6 @@
   .tl.last { transform: translateX(-100%); }
 
   /* ---- 02 湿度 ---- */
-  #humi .row { padding: 14px 0 14px; }
-  #humi .big { font-size: min(21vw, 11vh); }
   .segs { display: flex; height: min(56px, 7vh); align-items: flex-end; margin-bottom: 16px; }
   .seg { position: relative; flex: 1; height: 100%; margin: 0 1.5px; }
   .seg::before {
@@ -101,12 +105,10 @@
 
   /* ---- 03 植物環境 (VPD) ---- */
   .side { display: flex; flex-direction: column; }
-  #plant .row { display: flex; justify-content: space-between; align-items: flex-end; padding: 14px 0 14px; }
-  #plant .big { font-size: min(15vw, 8vh); }
   #plant .zone { font-family: var(--display); font-weight: 600; font-size: 15px; text-align: right; max-width: 48%; line-height: 1.25; }
   .gauge { position: relative; height: 40px; }
   .zs { position: absolute; left: 0; right: 0; top: 18px; height: 12px; display: flex; }
-  .z { flex: 1; margin-right: 3px; border-radius: 2px; opacity: .3; transition: opacity .5s; }
+  .z { flex: 1; margin-right: 3px; border-radius: 2px; opacity: .3; transition: opacity .5s; box-shadow: 0 0 0 1px var(--line); }
   .z:last-child { margin-right: 0; }
   .z.on { opacity: 1; }
   .vmk { position: absolute; left: 0; top: 0; width: 0; will-change: transform; transition: transform .8s var(--spring); }
@@ -119,13 +121,11 @@
 
   /* ---- 04 天気 ---- */
   #weather { padding-bottom: 14px; }
-  #weather .wrow { display: flex; align-items: center; margin-top: 10px; }
-  #wicon { width: 54px; height: 54px; flex: none; margin-right: 16px; color: var(--acc); transition: color .9s var(--ease); }
+  .wtxt { text-align: right; max-width: 52%; }
+  #wicon { width: 42px; height: 42px; margin: 0 0 8px auto; color: var(--acc); transition: color .9s var(--ease); }
   #wicon svg { width: 100%; height: 100%; display: block; }
-  #wlabel { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1.05; }
-  #wtemps { font-size: 15px; margin-top: 4px; color: var(--dim); }
-  #wtemps b { font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--fg); }
-  #wrain { font-size: 11px; font-weight: 700; letter-spacing: .1em; margin-top: 2px; color: var(--dim); }
+  #wlabel { font-family: var(--display); font-weight: 600; font-size: 16px; line-height: 1.25; }
+  #wsub { font-size: 11px; font-weight: 700; letter-spacing: .06em; margin-top: 4px; color: var(--dim); }
   #wplace { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--dim); }
 
   /* ---- フッター ---- */
@@ -140,7 +140,7 @@
     display: flex; align-items: center; justify-content: space-between;
     width: 100%; height: 68px; margin-top: 14px; padding: 0 10px 0 28px;
     border: 0; border-radius: 999px;
-    background: var(--acc); color: #0b110d;
+    background: var(--btnbg); color: var(--btnfg);
     font-family: var(--display); font-weight: 700; font-size: 22px;
     transition: transform .4s var(--spring), background-color .9s var(--ease);
     cursor: pointer;
@@ -149,7 +149,7 @@
   #btn:disabled { opacity: .3; }
   .disc {
     width: 48px; height: 48px; border-radius: 50%;
-    background: #0b110d; color: var(--acc);
+    background: var(--btnfg); color: var(--btnbg);
     display: flex; align-items: center; justify-content: center;
     transition: transform .55s var(--spring), color .9s var(--ease);
   }
@@ -158,38 +158,44 @@
   #btn.on .disc { transform: rotate(-45deg); }
   #note { font-size: 11px; font-weight: 700; letter-spacing: .06em; margin-top: 10px; min-height: 1.3em; color: var(--dim); }
 
-  /* ---- 横向き: 温度 | 湿度 | (植物環境 + 天気) ---- */
+  /* ---- 横向き(タブレット): 2 x 2 ---- */
   @media (orientation: landscape) {
+    :root { --num: min(11vw, 17vh); }
     .top { padding: 8px 0 6px; }
     .meta { padding-bottom: 8px; }
-    .stage { flex-direction: row; }
-    .blk { border-top: 0; border-left: 1px solid var(--line); padding: 8px 18px 10px; }
-    .stage > .blk:first-child { border-left: 0; padding-left: 0; }
-    .side { border-left: 1px solid var(--line); flex: 1.15; }
-    .side .blk { border-left: 0; padding-left: 18px; padding-right: 0; }
-    .side .blk + .blk { border-top: 1px solid var(--line); }
-    #temp { flex: 1.5; }
-    #humi { flex: 1.05; }
-    #temp .big { font-size: min(17vw, 32vh); }
-    #humi .big { font-size: min(8.5vw, 19vh); }
-    #plant .big { font-size: min(6vw, 14vh); }
-    .segs { height: min(84px, 12vh); flex: none; }
-    #temp .num { flex: 1; }
-    #humi .row { flex: 1; display: flex; align-items: center; }
-    .side .blk { flex: 1; }
-    #plant .zone { font-size: 13px; max-width: 42%; }
-    .ruler { height: 54px; }
-    #plant .row { padding: 8px 0 8px; }
-    #advice { font-size: 13px; margin-top: 8px; }
-    #plant .fine { display: none; }
-    #wicon { width: 40px; height: 40px; margin-right: 12px; }
-    #wlabel { font-size: 17px; }
-    #weather { padding-bottom: 8px; }
+    .stage { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    .side { display: contents; }
+    .blk { border-top: 0; padding: 8px 18px 10px; }
+    #temp { padding-left: 0; }
+    #humi { border-left: 1px solid var(--line); padding-right: 0; }
+    #plant { border-top: 1px solid var(--line); padding-left: 0; }
+    #weather { border-top: 1px solid var(--line); border-left: 1px solid var(--line); padding-right: 0; padding-bottom: 10px; }
+    .row { padding: 6px 0 8px; }
+    .segs { height: min(56px, 7vh); margin-bottom: 14px; }
+    .ruler { height: 52px; }
+    #advice { font-size: 14px; margin-top: 8px; }
+    .fine { display: none; }
     .foot { display: flex; flex-wrap: wrap; align-items: center; padding: 8px 0 8px; }
     .ticker { flex: 1; min-width: 0; }
     #btn { width: 250px; height: 52px; margin: 0 0 0 14px; font-size: 19px; }
     .disc { width: 38px; height: 38px; }
     #note { width: 100%; margin-top: 4px; min-height: 0; font-size: 10px; }
+  }
+  /* ---- 横向き(スマホ): 4列 ---- */
+  @media (orientation: landscape) and (max-height: 520px) {
+    :root { --num: min(6.2vw, 15vh); }
+    .stage { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; }
+    .blk { padding: 8px 14px 8px; }
+    #humi, #plant, #weather { border-left: 1px solid var(--line); border-top: 0; padding-left: 14px; padding-right: 14px; }
+    #weather { padding-right: 0; }
+    .hd .en { display: none; }
+    .segs { height: min(40px, 11vh); margin-bottom: 12px; }
+    .ruler { height: 48px; }
+    .mm b { font-size: 16px; }
+    #advice { font-size: 11px; line-height: 1.35; }
+    #plant .zone { font-size: 12px; }
+    #wicon { width: 30px; height: 30px; margin-bottom: 4px; }
+    #wlabel { font-size: 13px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .track, .brand svg.sway, #status.ok::before { animation: none; }
@@ -198,6 +204,7 @@
 </style>
 </head>
 <body>
+<canvas id="fx" aria-hidden="true"></canvas>
 <div class="app">
   <div class="top">
     <div class="brand">
@@ -211,7 +218,7 @@
   <div class="stage">
     <section class="blk" id="temp">
       <div class="hd"><span><span class="idx">01</span>温度<span class="en">TEMPERATURE</span></span><span class="mood" id="tmood">--</span></div>
-      <div class="num"><div class="big"><span id="tv">--.-</span><sup>&deg;C</sup></div></div>
+      <div class="row"><div class="big"><span id="tv">--.-</span><sup>&deg;C</sup></div></div>
       <div class="ruler" id="truler">
         <div class="rail"></div>
         <div class="band" id="tband" style="left:0;width:0"></div>
@@ -232,7 +239,6 @@
         <div class="hd"><span><span class="idx">03</span>植物環境<span class="en">VPD</span></span><span class="mood" id="vmood"></span></div>
         <div class="row">
           <div class="big"><span id="vv">-.--</span><sup>kPa</sup></div>
-          <div class="zone" id="vzone">--</div>
         </div>
         <div class="gauge" id="gauge"><div class="vmk" id="vmk"></div><div class="zs" id="zs"></div></div>
         <div id="advice">センサーにつなぐと、ここに植物へのひとことが出ます</div>
@@ -241,12 +247,12 @@
 
       <section class="blk" id="weather">
         <div class="hd"><span><span class="idx">04</span>外の天気<span class="en">TODAY</span></span><span id="wplace">--</span></div>
-        <div class="wrow">
-          <div id="wicon"></div>
-          <div>
+        <div class="row">
+          <div class="big"><span id="wv">--</span><sup>&deg;C</sup></div>
+          <div class="wtxt">
+            <div id="wicon"></div>
             <div id="wlabel">読み込み中</div>
-            <div id="wtemps"></div>
-            <div id="wrain"></div>
+            <div id="wsub"></div>
           </div>
         </div>
       </section>
@@ -281,8 +287,9 @@
   var tminEl = $('tmin'), tmaxEl = $('tmax'), hminEl = $('hmin'), hmaxEl = $('hmax');
   var tband = $('tband'), tmk = $('tmk'), truler = $('truler'), segsEl = $('segs');
   var tmood = $('tmood'), hmood = $('hmood'), track = $('track');
-  var vvEl = $('vv'), vzone = $('vzone'), vmk = $('vmk'), gauge = $('gauge'), zs = $('zs'), adviceEl = $('advice'), vmood = $('vmood');
+  var vvEl = $('vv'), vzone = $('vmood'), vmk = $('vmk'), gauge = $('gauge'), zs = $('zs'), adviceEl = $('advice'), vmood = $('vmood');
   var root = document.documentElement;
+  var themeMeta = $('themecolor');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var S = { t: null, h: null, tmin: null, tmax: null, hmin: null, hmax: null };
@@ -300,9 +307,235 @@
     while (i < ACC.length - 2 && t > ACC[i + 1][0]) i++;
     return mixc(ACC[i][1], ACC[i + 1][1], (t - ACC[i][0]) / (ACC[i + 1][0] - ACC[i][0]));
   }
+  var lightTheme = false;
   function paintColors(t) {
     var c = accFor(t === null ? 17 : t);
+    if (lightTheme) c = mixc(c, [4, 32, 47], 0.5);   // 明るい背景では濃くする
     root.style.setProperty('--acc', 'rgb(' + c.join(',') + ')');
+  }
+
+
+  /* ================= 天気で変わる背景 + 動き (canvas) ================= */
+  var THEMES = {
+    none:   { bg: '#0b110d', fg: [233, 241, 228] },
+    sunD:   { bg: '#69c6ff', fg: [4, 32, 47], light: true },
+    sunN:   { bg: '#0a1232', fg: [233, 241, 255] },
+    cloudD: { bg: '#566370', fg: [242, 245, 247] },
+    cloudN: { bg: '#1c232c', fg: [230, 236, 241] },
+    fogD:   { bg: '#66706a', fg: [243, 246, 241] },
+    fogN:   { bg: '#1d2420', fg: [230, 238, 232] },
+    rainD:  { bg: '#3b4651', fg: [238, 243, 246] },
+    rainN:  { bg: '#171d24', fg: [226, 233, 240] },
+    snowD:  { bg: '#5f7690', fg: [255, 255, 255] },
+    snowN:  { bg: '#1e2a3a', fg: [232, 240, 250] },
+    stormD: { bg: '#1f1535', fg: [243, 236, 255] },
+    stormN: { bg: '#140d24', fg: [243, 236, 255] }
+  };
+  function kindFromCode(c) {
+    if (c <= 1) return 'sun';
+    if (c === 2) return 'partly';
+    if (c === 3) return 'cloud';
+    if (c === 45 || c === 48) return 'fog';
+    if (c >= 51 && c <= 67) return 'rain';
+    if (c >= 71 && c <= 77) return 'snow';
+    if (c >= 80 && c <= 82) return 'rain';
+    if (c === 85 || c === 86) return 'snow';
+    if (c >= 95) return 'storm';
+    return 'cloud';
+  }
+  function themeKey(kind, night) {
+    var base = { none: 'none', sun: 'sun', partly: 'cloud', cloud: 'cloud', fog: 'fog', rain: 'rain', snow: 'snow', storm: 'storm' }[kind] || 'none';
+    return base === 'none' ? 'none' : base + (night ? 'N' : 'D');
+  }
+  function applyTheme(key) {
+    var th = THEMES[key] || THEMES.none, f = th.fg;
+    lightTheme = !!th.light;
+    root.style.setProperty('--bg', th.bg);
+    root.style.setProperty('--fg', 'rgb(' + f.join(',') + ')');
+    root.style.setProperty('--dim', 'rgba(' + f.join(',') + ',.62)');
+    root.style.setProperty('--line', 'rgba(' + f.join(',') + ',.26)');
+    root.style.setProperty('--btnbg', lightTheme ? '#04202f' : 'var(--acc)');
+    root.style.setProperty('--btnfg', lightTheme ? '#e8f6ff' : '#0b110d');
+    paintColors(S.t);
+    if (themeMeta) themeMeta.setAttribute('content', th.bg);
+  }
+
+  var cv = $('fx'), ctx = cv.getContext ? cv.getContext('2d') : null;
+  var FX = { kind: 'none', night: false, level: 0, W: 0, H: 0, parts: [], clouds: [], gusts: [], stars: [], t: 0,
+             flash: 0, echo: 0, nextBolt: 4, bolt: null, running: false, last: 0 };
+
+  function sizeCanvas() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    FX.W = window.innerWidth; FX.H = window.innerHeight;
+    cv.width = Math.round(FX.W * dpr); cv.height = Math.round(FX.H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  function seedFx() {
+    var W = FX.W, H = FX.H, k = FX.kind, i;
+    FX.parts = []; FX.clouds = []; FX.gusts = []; FX.stars = [];
+    if (k === 'rain' || k === 'storm') {
+      var n = k === 'storm' ? 230 : FX.level;
+      for (i = 0; i < n; i++) FX.parts.push({ x: rnd(0, W), y: rnd(0, H), len: rnd(12, k === 'storm' ? 34 : 26), sp: rnd(700, 1150) * (k === 'storm' ? 1.25 : 1) });
+    }
+    if (k === 'storm') for (i = 0; i < 7; i++) FX.gusts.push({ x: rnd(-W, W), y: rnd(0, H), len: rnd(120, 280), sp: rnd(1400, 2300) });
+    if (k === 'snow') {
+      for (i = 0; i < FX.level; i++) FX.parts.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(1.2, 3.6), ph: rnd(0, 6.28), sp: rnd(30, 80) });
+    }
+    if (k === 'sun') {
+      for (i = 0; i < 38; i++) FX.parts.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(1, 2.6), ph: rnd(0, 6.28), sp: rnd(6, 18) });
+    }
+    if ((k === 'sun' || k === 'partly') && FX.night) {
+      for (i = 0; i < 70; i++) FX.stars.push({ x: rnd(0, W), y: rnd(0, H * .75), r: rnd(.6, 1.7), ph: rnd(0, 6.28), sp: rnd(.8, 2.2) });
+    }
+    if (k === 'cloud' || k === 'partly') {
+      for (i = 0; i < 6; i++) FX.clouds.push({ x: rnd(-100, W), y: rnd(H * .05, H * .9), s: rnd(26, 60), sp: rnd(8, 22) });
+    }
+    if (k === 'fog') {
+      for (i = 0; i < 6; i++) FX.clouds.push({ x: rnd(-W, W), y: rnd(0, H), s: rnd(60, 130), sp: rnd(10, 26), w: rnd(W * .7, W * 1.4) });
+    }
+  }
+
+  function makeBolt() {
+    var x = FX.W * rnd(.15, .85), y = 0, endY = FX.H * rnd(.4, .8), pts = [[x, y]];
+    while (y < endY) { y += rnd(16, 44); x += rnd(-32, 32); pts.push([x, y]); }
+    FX.bolt = pts;
+  }
+
+  function drawFx(dt) {
+    var W = FX.W, H = FX.H, k = FX.kind, t = FX.t += dt, i, p;
+    ctx.clearRect(0, 0, W, H);
+
+    if (k === 'rain' || k === 'storm') {
+      var slant = k === 'storm' ? .5 : .12;
+      ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,' + (k === 'storm' ? .3 : .26) + ')';
+      ctx.beginPath();
+      for (i = 0; i < FX.parts.length; i++) {
+        p = FX.parts[i];
+        p.y += p.sp * dt; p.x += p.sp * slant * dt;
+        if (p.y > H + 40) { p.y = -40; p.x = rnd(-W * .3, W); }
+        if (p.x > W + 40) p.x -= W + 80;
+        ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - slant * p.len, p.y - p.len);
+      }
+      ctx.stroke();
+    }
+    if (k === 'storm') {
+      ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.beginPath();
+      for (i = 0; i < FX.gusts.length; i++) {
+        p = FX.gusts[i]; p.x += p.sp * dt;
+        if (p.x > W + 20) { p.x = -p.len - rnd(0, W); p.y = rnd(0, H); }
+        ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.len, p.y + p.len * .06);
+      }
+      ctx.stroke();
+      if (t > FX.nextBolt) { FX.nextBolt = t + rnd(2.5, 7); FX.flash = 1; FX.echo = .13; makeBolt(); }
+      if (FX.echo > 0) { FX.echo -= dt; if (FX.echo <= 0) { FX.flash = .75; } }
+      if (FX.flash > 0) {
+        ctx.fillStyle = 'rgba(255,250,215,' + (FX.flash * .3).toFixed(3) + ')';
+        ctx.fillRect(0, 0, W, H);
+        if (FX.bolt && FX.flash > .35) {
+          ctx.strokeStyle = 'rgba(255,243,170,' + Math.min(1, FX.flash * 1.4).toFixed(3) + ')';
+          ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.beginPath();
+          for (i = 0; i < FX.bolt.length; i++) { if (i === 0) ctx.moveTo(FX.bolt[i][0], FX.bolt[i][1]); else ctx.lineTo(FX.bolt[i][0], FX.bolt[i][1]); }
+          ctx.stroke();
+        }
+        FX.flash -= dt * 3.4;
+        if (FX.flash < 0) FX.flash = 0;
+      }
+    }
+    if (k === 'snow') {
+      ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.beginPath();
+      for (i = 0; i < FX.parts.length; i++) {
+        p = FX.parts[i];
+        p.y += p.sp * (p.r / 2.4) * dt; p.x += Math.sin(t * .9 + p.ph) * 22 * dt;
+        if (p.y > H + 6) { p.y = -6; p.x = rnd(0, W); }
+        ctx.moveTo(p.x + p.r, p.y); ctx.arc(p.x, p.y, p.r, 0, 6.2832);
+      }
+      ctx.fill();
+    }
+    if (k === 'sun' || k === 'partly') {
+      if (!FX.night) {       // 昼: ベタ塗りの太陽 + ゆっくり回る光線
+        var R = Math.min(W, H) * (k === 'sun' ? .075 : .055) * (1 + .03 * Math.sin(t * 1.4));
+        var cx = W * .93, cy = H * .1;
+        ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,243,176,.9)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath();
+        for (i = 0; i < 12; i++) {
+          var a = t * .14 + i * .5236;
+          ctx.moveTo(cx + Math.cos(a) * R * 1.35, cy + Math.sin(a) * R * 1.35);
+          ctx.lineTo(cx + Math.cos(a) * R * 1.8, cy + Math.sin(a) * R * 1.8);
+        }
+        ctx.stroke();
+      }
+      if (k === 'sun' && !FX.night) {   // 光の粒
+        ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath();
+        for (i = 0; i < FX.parts.length; i++) {
+          p = FX.parts[i];
+          p.y -= p.sp * dt; p.x += Math.sin(t * .5 + p.ph) * 10 * dt;
+          if (p.y < -6) { p.y = H + 6; p.x = rnd(0, W); }
+          ctx.moveTo(p.x + p.r, p.y); ctx.arc(p.x, p.y, p.r, 0, 6.2832);
+        }
+        ctx.fill();
+      }
+      if (FX.night) {
+        for (i = 0; i < FX.stars.length; i++) {
+          p = FX.stars[i];
+          ctx.fillStyle = 'rgba(255,255,255,' + (.25 + .75 * (.5 + .5 * Math.sin(t * p.sp + p.ph))).toFixed(2) + ')';
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
+        }
+      }
+    }
+    if (k === 'cloud' || k === 'partly') {
+      ctx.fillStyle = 'rgba(255,255,255,' + (FX.night ? .06 : .12) + ')'; ctx.beginPath();
+      for (i = 0; i < FX.clouds.length; i++) {
+        p = FX.clouds[i]; p.x += p.sp * dt;
+        if (p.x > W + p.s * 3) { p.x = -p.s * 3; p.y = rnd(H * .05, H * .9); }
+        var s = p.s;
+        ctx.moveTo(p.x + s, p.y); ctx.arc(p.x, p.y, s, 0, 6.2832);
+        ctx.moveTo(p.x + s * 1.6, p.y - s * .35); ctx.arc(p.x + s * .9, p.y - s * .35, s * .8, 0, 6.2832);
+        ctx.moveTo(p.x + s * 2.7, p.y); ctx.arc(p.x + s * 1.8, p.y, s * .9, 0, 6.2832);
+        ctx.moveTo(p.x + s * 2, p.y + s * .3); ctx.arc(p.x + s * 1.1, p.y + s * .3, s * 1.0, 0, 6.2832);
+      }
+      ctx.fill();
+    }
+    if (k === 'fog') {
+      ctx.fillStyle = 'rgba(255,255,255,' + (FX.night ? .05 : .09) + ')';
+      for (i = 0; i < FX.clouds.length; i++) {
+        p = FX.clouds[i]; p.x += p.sp * dt;
+        if (p.x > W) { p.x = -p.w; p.y = rnd(0, H); }
+        ctx.fillRect(p.x, p.y, p.w, p.s);
+      }
+    }
+  }
+
+  function fxLoop(ts) {
+    var dt = Math.min(.05, (ts - FX.last) / 1000 || 0);
+    FX.last = ts;
+    drawFx(dt);
+    if (FX.kind !== 'none' && !reduce) requestAnimationFrame(fxLoop); else FX.running = false;
+  }
+  function startFx() {
+    if (!ctx) return;
+    if (FX.kind === 'none') { ctx.clearRect(0, 0, FX.W, FX.H); return; }
+    if (reduce) { drawFx(0.016); return; }       // 動きを減らす設定のときは静止画
+    if (!FX.running) { FX.running = true; FX.last = performance.now(); requestAnimationFrame(fxLoop); }
+  }
+
+  // 天気コード(wxCode)と昼夜から、背景と動きを決める
+  var wxCode = null;
+  var qs = location.search;
+  var wxOverride = (qs.match(/[?&]wx=(\w+)/) || [])[1] || null;      // 見た目確認用: ?wx=storm
+  var nightOverride = /[?&]night/.test(qs) ? true : (/[?&]day/.test(qs) ? false : null);
+  function isNight() { var h = new Date().getHours(); return h < 6 || h >= 18; }
+  function applyWeather() {
+    var kind = wxOverride || (wxCode === null ? 'none' : kindFromCode(wxCode));
+    var night = nightOverride !== null ? nightOverride : isNight();
+    var code = wxCode === null ? 0 : wxCode;
+    FX.kind = kind; FX.night = night;
+    if (kind === 'rain') FX.level = (code === 65 || code === 67 || code === 82 || code === 57) ? 240 : (code === 51 || code === 53) ? 60 : 140;
+    if (kind === 'snow') FX.level = (code === 73 || code === 75 || code === 86) ? 170 : 90;
+    applyTheme(themeKey(kind, night));
+    if (ctx) { sizeCanvas(); seedFx(); startFx(); }
   }
 
   /* ================= 数字のカウント演出 (transformではなく値の補間) ================= */
@@ -575,14 +808,17 @@
   };
 
   function showWeather(d) {
-    var w = WMO[d.weather_code[0]] || ['cloud', '不明'];
+    var code = d.weather_code[0];
+    var w = WMO[code] || ['cloud', '不明'];
     var hi = Math.round(d.temperature_2m_max[0]), lo = Math.round(d.temperature_2m_min[0]);
     var rain = d.precipitation_probability_max[0];
     $('wicon').innerHTML = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[w[0]] + '</svg>';
     $('wlabel').textContent = w[1];
-    $('wtemps').innerHTML = '<b>' + hi + '\u00B0</b> / ' + lo + '\u00B0';
-    $('wrain').textContent = 'RAIN ' + rain + '%';
+    $('wv').textContent = hi;
+    $('wsub').textContent = '最低 ' + lo + '\u00B0  /  降水 ' + rain + '%';
     weatherText = w[1] + ' ' + hi + '\u00B0/' + lo + '\u00B0 RAIN ' + rain + '%';
+    wxCode = code;
+    applyWeather();
     updateTicker();
   }
 
@@ -598,7 +834,7 @@
       showWeather(json.daily);
     } catch (e) {
       $('wlabel').textContent = '取得できません';
-      $('wtemps').textContent = 'ネット接続を確認してください';
+      $('wsub').textContent = 'ネット接続を確認';
     }
   }
 
@@ -634,8 +870,10 @@
   buildRuler();
   buildSegs();
   buildGauge();
+  applyWeather();
   refresh();
-  window.addEventListener('resize', function () { placeRuler(); placeVpd(); });
+  window.addEventListener('resize', function () { placeRuler(); placeVpd(); if (ctx) { sizeCanvas(); seedFx(); startFx(); } });
+  setInterval(applyWeather, 10 * 60 * 1000);   // 昼夜の切り替え
   loadWeather();
   setInterval(loadWeather, 30 * 60 * 1000);
   if (/[?&]demo/.test(location.search)) startDemo();
