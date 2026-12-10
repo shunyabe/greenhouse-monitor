@@ -4,283 +4,473 @@
 <meta charset="utf-8">
 <title>温湿度計</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" id="themecolor" content="#0b110d">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" id="themecolor" content="#2563c8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=satoshi@400,500,700&display=swap">
 <style>
+  :root {
+    --bg: #0b110d;
+    --fg: #e9f1e4;
+    --dim: rgba(233, 241, 228, .55);
+    --line: rgba(233, 241, 228, .22);
+    --acc: #b6f25c;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --display: "Clash Display", "Satoshi", -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --body: "Satoshi", -apple-system, "Hiragino Sans", "Noto Sans JP", Roboto, sans-serif;
+  }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; margin: 0; }
-  html { background: #0a1946; }
+  html { background: var(--bg); }
   body {
-    background: linear-gradient(170deg, rgb(37,99,200) 0%, rgb(10,25,70) 100%) fixed;
-    color: #fff;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
-                 "Inter", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    font-feature-settings: "tnum" 1;
-    font-variant-numeric: tabular-nums;
-    padding: env(safe-area-inset-top, 0px) 18px env(safe-area-inset-bottom, 0px);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: var(--body); font-weight: 500;
+    -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums;
   }
+  .app {
+    display: flex; flex-direction: column;
+    min-height: 100vh; min-height: 100dvh;
+    padding: env(safe-area-inset-top, 0px) 20px env(safe-area-inset-bottom, 0px);
+  }
+  .acc { color: var(--acc); transition: color .9s var(--ease); }
 
-  header { display: flex; justify-content: space-between; align-items: center; padding: 14px 2px 4px; }
-  .brand { font-size: 15px; font-weight: 600; letter-spacing: .04em; opacity: .9; }
+  /* ---- 上部 ---- */
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 14px 0 10px; }
+  .brand { display: flex; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: .12em; }
+  .brand svg { width: 24px; height: 24px; margin-right: 10px; transform-origin: 50% 100%; }
+  .brand svg.sway { animation: sway 4.5s ease-in-out infinite; }
+  @keyframes sway { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
   #status {
-    font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 999px;
-    background: rgba(255,255,255,.14);
-    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-    color: rgba(255,255,255,.85);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 11px; font-size: 11px; font-weight: 700; letter-spacing: .08em;
   }
-  #status.ok { background: rgba(52,199,89,.28); color: #b9f5c8; }
-  #status.ng { background: rgba(255,69,58,.28); color: #ffd0cc; }
+  #status.ok::before {
+    content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--acc); margin-right: 7px; animation: pulse 1.6s ease-in-out infinite;
+  }
+  #status.ng { border-style: dashed; }
+  @keyframes pulse { 50% { opacity: .2; } }
+  .meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--dim); padding-bottom: 12px; }
 
-  main {
-    flex: 1; min-height: 0;
-    display: grid; gap: 14px; padding: 8px 0 10px;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1.15fr auto;
+  /* ---- ブロック共通 ---- */
+  .stage { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .blk { border-top: 1px solid var(--line); padding: 12px 0 18px; display: flex; flex-direction: column; min-height: 0; }
+  .hd { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+  .hd .idx { color: var(--dim); margin-right: 10px; }
+  .hd .en { color: var(--dim); font-weight: 500; margin-left: 8px; letter-spacing: .14em; font-size: 10px; }
+  .mood { font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0; color: var(--acc); transition: color .9s var(--ease); }
+  .big { font-family: var(--display); font-weight: 700; line-height: .84; letter-spacing: -.04em; white-space: nowrap; }
+  .big sup { font-size: .3em; letter-spacing: 0; font-weight: 600; vertical-align: top; position: relative; top: .35em; margin-left: .1em; color: var(--acc); transition: color .9s var(--ease); }
+  .mm { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--dim); }
+  .mm b { font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: 0; margin-left: 8px; color: var(--fg); }
+
+  /* ---- 01 温度 ---- */
+  #temp .num { padding: 14px 0 12px; display: flex; align-items: center; }
+  #temp .big { font-size: min(34vw, 23vh); }
+  .ruler { position: relative; height: 58px; margin: 2px 0 4px; }
+  .rail { position: absolute; left: 0; right: 0; top: 19px; height: 1px; background: var(--line); }
+  .band { position: absolute; top: 12px; height: 16px; background: var(--acc); border-radius: 2px;
+          transition: left .7s var(--ease), width .7s var(--ease), background-color .9s var(--ease); }
+  .mk { position: absolute; left: 0; top: 0; width: 0; height: 40px; will-change: transform; transition: transform .8s var(--spring); }
+  .mk::before {
+    content: ""; position: absolute; left: -11px; top: 9px; width: 22px; height: 22px;
+    border-radius: 50%; border: 4px solid var(--fg); background: var(--bg);
+  }
+  .tk { position: absolute; top: 30px; width: 1px; height: 7px; background: var(--dim); }
+  .tl { position: absolute; top: 40px; font-size: 10px; font-weight: 700; color: var(--dim); transform: translateX(-50%); letter-spacing: .04em; }
+  .tl.first { transform: none; }
+  .tl.last { transform: translateX(-100%); }
+
+  /* ---- 02 湿度 ---- */
+  #humi .row { padding: 14px 0 14px; }
+  #humi .big { font-size: min(21vw, 11vh); }
+  .segs { display: flex; height: min(56px, 7vh); align-items: flex-end; margin-bottom: 16px; }
+  .seg { position: relative; flex: 1; height: 100%; margin: 0 1.5px; }
+  .seg::before {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 100%;
+    background: var(--fg); border-radius: 2px; opacity: .3;
+    transform-origin: 50% 100%; transform: scaleY(.14);
+    transition: transform .55s var(--spring), opacity .4s;
+  }
+  .seg.lit::before { transform: scaleY(1); opacity: 1; }
+  .seg.m::after {
+    content: ""; position: absolute; left: 50%; bottom: -11px; width: 6px; height: 6px; margin-left: -3px;
+    border-radius: 50%; background: var(--acc); transition: background-color .9s var(--ease);
   }
 
-  .glass {
-    background: rgba(255,255,255,.13);
-    -webkit-backdrop-filter: blur(28px) saturate(1.5);
-    backdrop-filter: blur(28px) saturate(1.5);
-    border: 1px solid rgba(255,255,255,.2);
-    border-radius: 28px;
-    box-shadow: 0 8px 30px rgba(0,0,0,.18);
+  /* ---- 03 植物環境 (VPD) ---- */
+  .side { display: flex; flex-direction: column; }
+  #plant .row { display: flex; justify-content: space-between; align-items: flex-end; padding: 14px 0 14px; }
+  #plant .big { font-size: min(15vw, 8vh); }
+  #plant .zone { font-family: var(--display); font-weight: 600; font-size: 15px; text-align: right; max-width: 48%; line-height: 1.25; }
+  .gauge { position: relative; height: 40px; }
+  .zs { position: absolute; left: 0; right: 0; top: 18px; height: 12px; display: flex; }
+  .z { flex: 1; margin-right: 3px; border-radius: 2px; opacity: .3; transition: opacity .5s; }
+  .z:last-child { margin-right: 0; }
+  .z.on { opacity: 1; }
+  .vmk { position: absolute; left: 0; top: 0; width: 0; will-change: transform; transition: transform .8s var(--spring); }
+  .vmk::before { content: ""; position: absolute; left: -7px; top: 4px; border: 7px solid transparent; border-top: 11px solid var(--fg); border-bottom: 0; }
+  .vl { position: absolute; top: 33px; font-size: 10px; font-weight: 700; color: var(--dim); transform: translateX(-50%); }
+  .vl.first { transform: none; }
+  .vl.last { transform: translateX(-100%); }
+  #advice { font-size: 16px; font-weight: 700; line-height: 1.45; margin-top: 12px; }
+  .fine { font-size: 10px; color: var(--dim); letter-spacing: .06em; margin-top: 6px; }
+
+  /* ---- 04 天気 ---- */
+  #weather { padding-bottom: 14px; }
+  #weather .wrow { display: flex; align-items: center; margin-top: 10px; }
+  #wicon { width: 54px; height: 54px; flex: none; margin-right: 16px; color: var(--acc); transition: color .9s var(--ease); }
+  #wicon svg { width: 100%; height: 100%; display: block; }
+  #wlabel { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1.05; }
+  #wtemps { font-size: 15px; margin-top: 4px; color: var(--dim); }
+  #wtemps b { font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--fg); }
+  #wrain { font-size: 11px; font-weight: 700; letter-spacing: .1em; margin-top: 2px; color: var(--dim); }
+  #wplace { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--dim); }
+
+  /* ---- フッター ---- */
+  .foot { padding-bottom: 14px; }
+  .ticker { overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px 0 8px; }
+  .track { display: inline-block; white-space: nowrap; animation: mq 36s linear infinite; will-change: transform; }
+  .track span { font-family: var(--display); font-weight: 600; font-size: 18px; padding-right: 1.6em; }
+  .track i { font-style: normal; display: inline-block; margin-right: 1.6em; color: var(--acc); }
+  @keyframes mq { to { transform: translate3d(-50%, 0, 0); } }
+
+  #btn {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; height: 68px; margin-top: 14px; padding: 0 10px 0 28px;
+    border: 0; border-radius: 999px;
+    background: var(--acc); color: #0b110d;
+    font-family: var(--display); font-weight: 700; font-size: 22px;
+    transition: transform .4s var(--spring), background-color .9s var(--ease);
+    cursor: pointer;
   }
-  .cap { font-size: 13px; font-weight: 500; letter-spacing: .14em; opacity: .7; }
-  b { font-weight: 500; }
-
-  /* 天気 */
-  #weather { padding: 14px 18px; display: flex; flex-direction: column; justify-content: center; }
-  .place { font-size: 12px; letter-spacing: .08em; opacity: .7; margin-bottom: 6px; }
-  .wrow { display: flex; align-items: center; gap: 14px; }
-  #wicon { font-size: min(13vmin, 13vw); line-height: 1; }
-  #wlabel { font-size: min(5vmin, 5vw); font-weight: 600; }
-  #wtemps { font-size: min(4.2vmin, 4.2vw); margin-top: 3px; font-weight: 300; }
-  #wtemps .hi { font-weight: 600; }
-  #wtemps .lo { opacity: .7; }
-  #wrain { font-size: min(3.6vmin, 3.6vw); opacity: .7; margin-top: 2px; }
-  #wnote { font-size: 11px; opacity: .45; margin-top: 6px; }
-
-  /* 温度 (ヒーロー) */
-  #temp { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 0; }
-  #temp .big { line-height: 1; margin: 2px 0 14px; white-space: nowrap; }
-  #tv { font-size: min(34vmin, 30vw); font-weight: 200; letter-spacing: -.03em; }
-  .deg { font-size: min(18vmin, 16vw); font-weight: 200; vertical-align: top; position: relative; top: .1em; margin-left: 2px; opacity: .85; }
-  .bar { width: min(78%, 360px); }
-  .track {
-    position: relative; height: 6px; border-radius: 3px;
-    background: linear-gradient(90deg, #64b5ff, #5de0c0 35%, #ffd166 70%, #ff8a4c);
-    opacity: .95;
+  #btn:active { transform: scale(.97); }
+  #btn:disabled { opacity: .3; }
+  .disc {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: #0b110d; color: var(--acc);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .55s var(--spring), color .9s var(--ease);
   }
-  .dot {
-    position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px;
-    border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3), 0 2px 8px rgba(0,0,0,.35);
-    transition: left .6s ease;
-  }
-  .bl { display: flex; justify-content: space-between; margin-top: 12px; font-size: 14px; font-weight: 300; opacity: .85; }
+  .disc svg { width: 22px; height: 22px; }
+  #btn:active .disc { transform: translateX(-8px) rotate(-45deg); }
+  #btn.on .disc { transform: rotate(-45deg); }
+  #note { font-size: 11px; font-weight: 700; letter-spacing: .06em; margin-top: 10px; min-height: 1.3em; color: var(--dim); }
 
-  /* 湿度 */
-  #humi { padding: 14px 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .ringwrap { position: relative; width: min(34vmin, 36vw); height: min(34vmin, 36vw); margin: 8px 0 10px; }
-  .ringwrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-  .rt { fill: none; stroke: rgba(255,255,255,.18); stroke-width: 7; }
-  .rv { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round;
-        stroke-dasharray: 276.46; stroke-dashoffset: 276.46; transition: stroke-dashoffset .8s ease; }
-  .rnum { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-  #hv { font-size: min(10vmin, 10vw); font-weight: 300; letter-spacing: -.02em; }
-  .pct { font-size: min(4vmin, 4vw); font-weight: 300; opacity: .8; margin-left: 2px; }
-  .hl { display: flex; gap: 28px; font-size: 14px; font-weight: 300; opacity: .85; }
-
-  footer { text-align: center; padding: 2px 0 14px; }
-  button {
-    font-family: inherit; color: #fff; font-size: 16px; font-weight: 600;
-    background: rgba(255,255,255,.2);
-    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-    border: 1px solid rgba(255,255,255,.28);
-    border-radius: 999px; padding: 13px 38px;
-  }
-  button:active { background: rgba(255,255,255,.32); }
-  #note { font-size: 11px; opacity: .55; margin-top: 8px; min-height: 1.2em; }
-
-  /* 横向き: 左に天気 / 中央に温度 / 右に湿度 */
+  /* ---- 横向き: 温度 | 湿度 | (植物環境 + 天気) ---- */
   @media (orientation: landscape) {
-    main { grid-template-columns: 27% 1fr 27%; grid-template-rows: 1fr; }
-    .wrow { flex-direction: column; align-items: flex-start; gap: 8px; }
-    #wicon { font-size: min(16vmin, 8vw); }
-    #wlabel { font-size: min(5vmin, 2.6vw); }
-    #wtemps { font-size: min(4.4vmin, 2.2vw); }
-    #wrain { font-size: min(3.8vmin, 1.9vw); }
-    #tv { font-size: min(40vmin, 14vw); }
-    .deg { font-size: min(20vmin, 7vw); }
-    .ringwrap { width: min(38vmin, 14vw); height: min(38vmin, 14vw); }
-    #hv { font-size: min(11vmin, 4.2vw); }
-    .pct { font-size: min(4.2vmin, 1.7vw); }
+    .top { padding: 8px 0 6px; }
+    .meta { padding-bottom: 8px; }
+    .stage { flex-direction: row; }
+    .blk { border-top: 0; border-left: 1px solid var(--line); padding: 8px 18px 10px; }
+    .stage > .blk:first-child { border-left: 0; padding-left: 0; }
+    .side { border-left: 1px solid var(--line); flex: 1.15; }
+    .side .blk { border-left: 0; padding-left: 18px; padding-right: 0; }
+    .side .blk + .blk { border-top: 1px solid var(--line); }
+    #temp { flex: 1.5; }
+    #humi { flex: 1.05; }
+    #temp .big { font-size: min(17vw, 32vh); }
+    #humi .big { font-size: min(8.5vw, 19vh); }
+    #plant .big { font-size: min(6vw, 14vh); }
+    .segs { height: min(84px, 12vh); flex: none; }
+    #temp .num { flex: 1; }
+    #humi .row { flex: 1; display: flex; align-items: center; }
+    .side .blk { flex: 1; }
+    #plant .zone { font-size: 13px; max-width: 42%; }
+    .ruler { height: 54px; }
+    #plant .row { padding: 8px 0 8px; }
+    #advice { font-size: 13px; margin-top: 8px; }
+    #plant .fine { display: none; }
+    #wicon { width: 40px; height: 40px; margin-right: 12px; }
+    #wlabel { font-size: 17px; }
+    #weather { padding-bottom: 8px; }
+    .foot { display: flex; flex-wrap: wrap; align-items: center; padding: 8px 0 8px; }
+    .ticker { flex: 1; min-width: 0; }
+    #btn { width: 250px; height: 52px; margin: 0 0 0 14px; font-size: 19px; }
+    .disc { width: 38px; height: 38px; }
+    #note { width: 100%; margin-top: 4px; min-height: 0; font-size: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .track, .brand svg.sway, #status.ok::before { animation: none; }
+    * { transition: none !important; }
   }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">温湿度計</div>
-  <span id="status">未接続</span>
-</header>
+<div class="app">
+  <div class="top">
+    <div class="brand">
+      <svg id="sprout" class="acc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22V11"/><path d="M12 14C7 14 5 11.5 5 7.5c4.5 0 7 2.2 7 6.5z"/><path d="M12 11.5c0-4 2.2-6.5 7-6.5 0 4-2.3 6.5-7 6.5z"/></svg>
+      <span>GH-01 / GREENHOUSE</span>
+    </div>
+    <span id="status">未接続</span>
+  </div>
+  <div class="meta"><span id="clock">--</span><span id="plantname">備前市穂浪</span></div>
 
-<main>
-  <section class="glass" id="weather">
-    <div class="place" id="wplace">今日の天気</div>
-    <div class="wrow">
-      <div id="wicon">…</div>
-      <div>
-        <div id="wlabel">読み込み中</div>
-        <div id="wtemps"></div>
-        <div id="wrain"></div>
+  <div class="stage">
+    <section class="blk" id="temp">
+      <div class="hd"><span><span class="idx">01</span>温度<span class="en">TEMPERATURE</span></span><span class="mood" id="tmood">--</span></div>
+      <div class="num"><div class="big"><span id="tv">--.-</span><sup>&deg;C</sup></div></div>
+      <div class="ruler" id="truler">
+        <div class="rail"></div>
+        <div class="band" id="tband" style="left:0;width:0"></div>
+        <div class="mk" id="tmk"></div>
       </div>
-    </div>
-    <div id="wnote"></div>
-  </section>
+      <div class="mm"><span>LOW<b id="tmin">--.-</b></span><span>HIGH<b id="tmax">--.-</b></span></div>
+    </section>
 
-  <section id="temp">
-    <div class="cap">温 度</div>
-    <div class="big"><span id="tv">--.-</span><span class="deg">&deg;</span></div>
-    <div class="bar">
-      <div class="track"><div class="dot" id="tdot"></div></div>
-      <div class="bl">
-        <span>最低 <b id="tmin">--.-</b>&deg;</span>
-        <span>最高 <b id="tmax">--.-</b>&deg;</span>
-      </div>
-    </div>
-  </section>
+    <section class="blk" id="humi">
+      <div class="hd"><span><span class="idx">02</span>湿度<span class="en">HUMIDITY</span></span><span class="mood" id="hmood">--</span></div>
+      <div class="row"><div class="big"><span id="hv">--.-</span><sup>%</sup></div></div>
+      <div class="segs" id="segs"></div>
+      <div class="mm"><span>LOW<b id="hmin">--.-</b></span><span>HIGH<b id="hmax">--.-</b></span></div>
+    </section>
 
-  <section class="glass" id="humi">
-    <div class="cap">湿 度</div>
-    <div class="ringwrap">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle class="rt" cx="50" cy="50" r="44"></circle>
-        <circle class="rv" id="ring" cx="50" cy="50" r="44"></circle>
-      </svg>
-      <div class="rnum"><div><span id="hv">--.-</span><span class="pct">%</span></div></div>
-    </div>
-    <div class="hl">
-      <span>最低 <b id="hmin">--.-</b>%</span>
-      <span>最高 <b id="hmax">--.-</b>%</span>
-    </div>
-  </section>
-</main>
+    <div class="side">
+      <section class="blk" id="plant">
+        <div class="hd"><span><span class="idx">03</span>植物環境<span class="en">VPD</span></span><span class="mood" id="vmood"></span></div>
+        <div class="row">
+          <div class="big"><span id="vv">-.--</span><sup>kPa</sup></div>
+          <div class="zone" id="vzone">--</div>
+        </div>
+        <div class="gauge" id="gauge"><div class="vmk" id="vmk"></div><div class="zs" id="zs"></div></div>
+        <div id="advice">センサーにつなぐと、ここに植物へのひとことが出ます</div>
+        <div class="fine">VPD＝空気の乾きやすさ。目安の値です。作物によって適した範囲は変わります</div>
+      </section>
 
-<footer>
-  <button id="btn">接続する</button>
-  <div id="note"></div>
-</footer>
+      <section class="blk" id="weather">
+        <div class="hd"><span><span class="idx">04</span>外の天気<span class="en">TODAY</span></span><span id="wplace">--</span></div>
+        <div class="wrow">
+          <div id="wicon"></div>
+          <div>
+            <div id="wlabel">読み込み中</div>
+            <div id="wtemps"></div>
+            <div id="wrain"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="ticker"><div class="track" id="track"></div></div>
+    <button id="btn" type="button">
+      <span id="btnlabel">接続する</span>
+      <span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
+    </button>
+    <div id="note"></div>
+  </div>
+</div>
 
 <script>
-
 (function () {
-  // ===== 設定: 天気予報の場所 (ここを自分の場所に変える) =====
+  // ===== 設定: 天気予報の場所 =====
   var PLACE_NAME = '備前市穂浪';
   var LATITUDE = 34.75;
   var LONGITUDE = 134.24;
-  // ==========================================================
+  // ================================
 
   var NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
   var TX  = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
   var RX  = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 
-  var statusEl = document.getElementById('status');
-  var noteEl = document.getElementById('note');
-  var btn = document.getElementById('btn');
-  var tv = document.getElementById('tv');
-  var hv = document.getElementById('hv');
-  var tminEl = document.getElementById('tmin');
-  var tmaxEl = document.getElementById('tmax');
-  var hminEl = document.getElementById('hmin');
-  var hmaxEl = document.getElementById('hmax');
+  function $(id) { return document.getElementById(id); }
+  var statusEl = $('status'), noteEl = $('note'), btn = $('btn'), btnLabel = $('btnlabel');
+  var tv = $('tv'), hv = $('hv');
+  var tminEl = $('tmin'), tmaxEl = $('tmax'), hminEl = $('hmin'), hmaxEl = $('hmax');
+  var tband = $('tband'), tmk = $('tmk'), truler = $('truler'), segsEl = $('segs');
+  var tmood = $('tmood'), hmood = $('hmood'), track = $('track');
+  var vvEl = $('vv'), vzone = $('vzone'), vmk = $('vmk'), gauge = $('gauge'), zs = $('zs'), adviceEl = $('advice'), vmood = $('vmood');
+  var root = document.documentElement;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- 見た目の更新 (背景色・リング・バー) ---------- */
-  var ring = document.getElementById('ring');
-  var tdot = document.getElementById('tdot');
-  var themeMeta = document.getElementById('themecolor');
-  var S = { t: null, h: null, tmin: null, tmax: null };
-  var RING_C = 2 * Math.PI * 44;
-  var STOPS = [
-    [-5, [30, 58, 138], [8, 15, 40]],
-    [10, [37, 99, 200], [10, 25, 70]],
-    [18, [14, 140, 160], [8, 45, 70]],
-    [24, [217, 119, 6], [60, 25, 10]],
-    [32, [220, 60, 30], [60, 12, 10]]
-  ];
+  var S = { t: null, h: null, tmin: null, tmax: null, hmin: null, hmax: null };
+  var weatherText = '';
+
+  /* ================= 色: 背景は深い緑黒で固定。アクセント色だけ気温で変わる ================= */
+  var ACC = [[0, [124, 196, 255]], [10, [110, 224, 208]], [17, [182, 242, 92]], [24, [255, 181, 71]], [32, [255, 90, 60]]];
   function mixc(a, b, k) {
-    return [Math.round(a[0] + (b[0] - a[0]) * k),
-            Math.round(a[1] + (b[1] - a[1]) * k),
-            Math.round(a[2] + (b[2] - a[2]) * k)];
+    return [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k), Math.round(a[2] + (b[2] - a[2]) * k)];
   }
-  function rgb(c) { return 'rgb(' + c.join(',') + ')'; }
-  function paintBg(t) {
-    if (t === null) t = 10;
-    if (t < STOPS[0][0]) t = STOPS[0][0];
-    if (t > STOPS[STOPS.length - 1][0]) t = STOPS[STOPS.length - 1][0];
+  function accFor(t) {
+    if (t <= ACC[0][0]) return ACC[0][1];
+    if (t >= ACC[ACC.length - 1][0]) return ACC[ACC.length - 1][1];
     var i = 0;
-    while (i < STOPS.length - 2 && t > STOPS[i + 1][0]) i++;
-    var a = STOPS[i], b = STOPS[i + 1];
-    var k = (t - a[0]) / (b[0] - a[0]);
-    var top = mixc(a[1], b[1], k);
-    var bot = mixc(a[2], b[2], k);
-    document.body.style.background =
-      'linear-gradient(170deg, ' + rgb(top) + ' 0%, ' + rgb(bot) + ' 100%) fixed';
-    document.documentElement.style.background = rgb(bot);
-    if (themeMeta) themeMeta.setAttribute('content', rgb(top));
+    while (i < ACC.length - 2 && t > ACC[i + 1][0]) i++;
+    return mixc(ACC[i][1], ACC[i + 1][1], (t - ACC[i][0]) / (ACC[i + 1][0] - ACC[i][0]));
   }
-  function refreshViz() {
-    paintBg(S.t);
-    if (S.h !== null) {
-      var hh = Math.max(0, Math.min(100, S.h));
-      ring.style.strokeDashoffset = (RING_C * (1 - hh / 100)).toFixed(1);
+  function paintColors(t) {
+    var c = accFor(t === null ? 17 : t);
+    root.style.setProperty('--acc', 'rgb(' + c.join(',') + ')');
+  }
+
+  /* ================= 数字のカウント演出 (transformではなく値の補間) ================= */
+  function tween(el, to, digits) {
+    var dg = digits === undefined ? 1 : digits;
+    if (el._raf) cancelAnimationFrame(el._raf);
+    var from = el._v;
+    el._v = to;
+    if (from === undefined || reduce || Math.abs(to - from) < 0.05) { el.textContent = to.toFixed(dg); return; }
+    var t0 = null, dur = 750;
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur);
+      var e = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
+      el.textContent = (from + (to - from) * e).toFixed(dg);
+      if (p < 1) el._raf = requestAnimationFrame(step);
     }
-    if (S.t !== null && S.tmin !== null && S.tmax !== null) {
-      var range = S.tmax - S.tmin;
-      var pos = range < 0.2 ? 50 : (S.t - S.tmin) / range * 100;
-      pos = Math.max(0, Math.min(100, pos));
-      tdot.style.left = pos.toFixed(0) + '%';
+    el._raf = requestAnimationFrame(step);
+  }
+
+  /* ================= 温度の目盛り (0〜40℃) ================= */
+  var TMIN = 0, TMAX = 40;
+  function buildRuler() {
+    var html = '';
+    for (var v = TMIN; v <= TMAX; v += 5) {
+      var left = (v - TMIN) / (TMAX - TMIN) * 100;
+      html += '<div class="tk" style="left:' + left + '%"></div>';
+      if (v % 10 === 0) {
+        var cls = v === TMIN ? 'tl first' : (v === TMAX ? 'tl last' : 'tl');
+        html += '<div class="' + cls + '" style="left:' + left + '%">' + v + '</div>';
+      }
+    }
+    truler.insertAdjacentHTML('beforeend', html);
+  }
+  function pct(v) { return Math.max(0, Math.min(1, (v - TMIN) / (TMAX - TMIN))); }
+  function placeRuler() {
+    if (S.t !== null) tmk.style.transform = 'translate3d(' + (pct(S.t) * truler.clientWidth).toFixed(1) + 'px,0,0)';
+    if (S.tmin !== null && S.tmax !== null) {
+      var l = pct(S.tmin) * 100, w = Math.max(0.8, (pct(S.tmax) - pct(S.tmin)) * 100);
+      tband.style.left = l + '%';
+      tband.style.width = w + '%';
     }
   }
 
-  var device = null;
+  /* ================= 湿度の縦バー (25本) ================= */
+  var NSEG = 25, segEls = [];
+  function buildSegs() {
+    var html = '';
+    for (var i = 0; i < NSEG; i++) html += '<div class="seg"></div>';
+    segsEl.innerHTML = html;
+    segEls = segsEl.children;
+  }
+  function placeSegs() {
+    if (S.h === null) return;
+    var n = Math.round(Math.max(0, Math.min(100, S.h)) / 100 * NSEG);
+    var a = S.hmin === null ? -1 : Math.min(NSEG - 1, Math.floor(S.hmin / 100 * NSEG));
+    var b = S.hmax === null ? -1 : Math.min(NSEG - 1, Math.floor(S.hmax / 100 * NSEG));
+    for (var i = 0; i < NSEG; i++) {
+      var el = segEls[i];
+      el.style.transitionDelay = reduce ? '0ms' : (i * 14) + 'ms';
+      if (i < n) el.classList.add('lit'); else el.classList.remove('lit');
+      if (i === a || i === b) el.classList.add('m'); else el.classList.remove('m');
+    }
+  }
+
+  /* ================= ひとこと (気温・湿度の印象) ================= */
+  function tempWord(t) { return t < 5 ? '寒い' : t < 12 ? '肌寒い' : t < 20 ? '涼しい' : t < 26 ? '快適' : t < 31 ? '暖かい' : '暑い'; }
+  function humiWord(h) { return h < 30 ? '乾燥' : h < 45 ? 'カラッと' : h < 60 ? '快適' : h < 75 ? 'しっとり' : 'じめじめ'; }
+
+  /* ================= 植物環境: VPD (飽差) ================= */
+  // 飽差 = 空気がどれだけ水分を含めるか。小さい=蒸れやすい / 大きい=乾きやすい。単位 kPa
+  var VMAX = 2.0;
+  var ZONES = [
+    { to: 0.4, name: '多湿 蒸散しにくい', col: '#4b79c9' },
+    { to: 0.8, name: '苗・挿し木向き',   col: '#3fbfa8' },
+    { to: 1.2, name: '生育期に良好',     col: '#b6f25c' },
+    { to: 1.6, name: 'やや乾燥',         col: '#ffb547' },
+    { to: 99,  name: '乾燥しすぎ',       col: '#ff5a3c' }
+  ];
+  function calcVpd(t, h) {
+    var svp = 0.6108 * Math.exp(17.27 * t / (t + 237.3));
+    return Math.max(0, svp * (1 - h / 100));
+  }
+  function zoneIndex(v) { var i = 0; while (i < ZONES.length - 1 && v >= ZONES[i].to) i++; return i; }
+  function buildGauge() {
+    var html = '', i;
+    for (i = 0; i < ZONES.length; i++) html += '<div class="z" style="background:' + ZONES[i].col + '"></div>';
+    zs.innerHTML = html;
+    var labels = '';
+    for (i = 0; i <= 5; i++) {
+      var v = i * 0.4, left = v / VMAX * 100;
+      labels += '<div class="vl' + (i === 0 ? ' first' : i === 5 ? ' last' : '') + '" style="left:' + left + '%">' + v.toFixed(1) + '</div>';
+    }
+    gauge.insertAdjacentHTML('beforeend', labels);
+  }
+  function adviceFor(t, h, v) {
+    if (t < 3) return '低温です。霜や凍結に注意。保温を考えてください。';
+    if (t > 35) return '高温です。換気や遮光を急いでください。';
+    if (h > 90) return '多湿です。結露やカビ・病気が出やすい状態。換気を。';
+    if (t > 30) return '暑めです。換気して温度を下げましょう。';
+    if (h < 25) return '乾燥しています。葉がしおれやすいので、加湿や潅水を。';
+    var z = zoneIndex(v);
+    if (z === 0) return '蒸れやすい空気です。風を通して湿度を下げましょう。';
+    if (z === 1) return '苗や挿し木に向いた、しっとりした環境です。';
+    if (z === 2) return '植物が育ちやすい、ちょうどよい環境です。';
+    if (z === 3) return 'やや乾き気味です。水やりのタイミングに気をつけて。';
+    return '乾きすぎです。加湿・遮光・潅水を考えましょう。';
+  }
+  function placeVpd() {
+    if (S.t === null || S.h === null) return;
+    var v = calcVpd(S.t, S.h), z = zoneIndex(v);
+    tween(vvEl, v, 2);
+    vzone.textContent = ZONES[z].name;
+    vzone.style.color = ZONES[z].col;
+    var kids = zs.children;
+    for (var i = 0; i < kids.length; i++) { if (i === z) kids[i].classList.add('on'); else kids[i].classList.remove('on'); }
+    var frac = Math.max(0, Math.min(1, v / VMAX));
+    vmk.style.transform = 'translate3d(' + (frac * zs.clientWidth).toFixed(1) + 'px,0,0)';
+    adviceEl.textContent = adviceFor(S.t, S.h, v);
+    S.v = v;
+  }
+
+  /* ================= ティッカー ================= */
+  function updateTicker() {
+    var parts = [];
+    parts.push(PLACE_NAME);
+    if (weatherText) parts.push(weatherText);
+    if (S.t !== null) parts.push('TEMP ' + S.t.toFixed(1) + '\u00B0');
+    if (S.h !== null) parts.push('HUMID ' + S.h.toFixed(1) + '%');
+    if (S.v !== undefined) parts.push('VPD ' + S.v.toFixed(2) + 'kPa');
+    if (S.tmin !== null) parts.push('LOW ' + S.tmin.toFixed(1) + '\u00B0 / HIGH ' + S.tmax.toFixed(1) + '\u00B0');
+    var one = '';
+    for (var i = 0; i < parts.length; i++) one += '<span>' + parts[i] + '</span><i>/</i>';
+    track.innerHTML = '<span style="padding:0">' + one + '</span><span style="padding:0">' + one + '</span>';
+  }
+
+  function refresh() {
+    paintColors(S.t);
+    placeRuler();
+    placeSegs();
+    placeVpd();
+    if (S.t !== null) tmood.textContent = tempWord(S.t);
+    if (S.h !== null) hmood.textContent = humiWord(S.h);
+    updateTicker();
+  }
+
+  /* ================= データの受信 ================= */
   var buffer = '';
   var decoder = new TextDecoder('utf-8');
-  var userDisconnected = false;
-
-  /* ---------- Bluetooth ---------- */
-  function setStatus(text, cls) {
-    statusEl.textContent = text;
-    statusEl.className = cls || '';
-  }
 
   function handleLine(line) {
     var r = line.match(/^(TR|HR)\s+(-?[0-9.]+)\s+(-?[0-9.]+)/);
-    if (r) {                       // 本体が記録した今日の最低・最高
+    if (r) {
       var lo = parseFloat(r[2]), hi = parseFloat(r[3]);
-      if (r[1] === 'TR') {
-        tminEl.textContent = lo.toFixed(1); tmaxEl.textContent = hi.toFixed(1);
-        S.tmin = lo; S.tmax = hi;
-      } else {
-        hminEl.textContent = lo.toFixed(1); hmaxEl.textContent = hi.toFixed(1);
-      }
-      refreshViz();
+      if (isNaN(lo) || isNaN(hi)) return;
+      if (r[1] === 'TR') { S.tmin = lo; S.tmax = hi; tween(tminEl, lo); tween(tmaxEl, hi); }
+      else { S.hmin = lo; S.hmax = hi; tween(hminEl, lo); tween(hmaxEl, hi); }
+      refresh();
       return;
     }
     var m = line.match(/(Temp|Humi)\s*:\s*(-?[0-9.]+)/);
     if (!m) return;
     var v = parseFloat(m[2]);
     if (isNaN(v)) return;
-    if (m[1] === 'Temp') { tv.textContent = v.toFixed(1); S.t = v; }
-    else { hv.textContent = v.toFixed(1); S.h = v; }
-    refreshViz();
-    noteEl.textContent = '最終更新 ' + new Date().toLocaleTimeString('ja-JP');
+    if (m[1] === 'Temp') { S.t = v; tween(tv, v); }
+    else { S.h = v; tween(hv, v); }
+    refresh();
+    noteEl.textContent = 'UPDATED ' + new Date().toLocaleTimeString('ja-JP');
   }
 
   function onData(event) {
@@ -291,6 +481,13 @@
       buffer = buffer.slice(idx + 1);
     }
   }
+
+  /* ================= Bluetooth ================= */
+  var device = null, userDisconnected = false;
+
+  function setStatus(text, cls) { statusEl.textContent = text; statusEl.className = cls || ''; }
+  var sprout = $('sprout');
+  function setConnected(on) { btnLabel.textContent = on ? '切断する' : '接続する'; btn.className = on ? 'on' : ''; }
 
   async function connectGatt() {
     setStatus('接続中...', '');
@@ -306,12 +503,14 @@
       var msg = 'T' + Math.floor(Date.now() / 1000) + ',' + tz;
       await rxc.writeValue(new TextEncoder().encode(msg));
     } catch (e) {}
-    setStatus('接続中 ●', 'ok');
-    btn.textContent = '切断する';
+    setStatus('LIVE', 'ok');
+    setConnected(true);
+    sprout.setAttribute('class', 'acc sway');
   }
 
   function onDisconnected() {
-    btn.textContent = '接続する';
+    setConnected(false);
+    sprout.setAttribute('class', 'acc');
     if (userDisconnected) { setStatus('未接続', ''); return; }
     setStatus('再接続中...', 'ng');
     setTimeout(retry, 2000);
@@ -319,8 +518,7 @@
 
   async function retry() {
     if (!device || userDisconnected) return;
-    try { await connectGatt(); }
-    catch (e) { setTimeout(retry, 3000); }
+    try { await connectGatt(); } catch (e) { setTimeout(retry, 3000); }
   }
 
   async function start() {
@@ -349,42 +547,47 @@
 
   if (!navigator.bluetooth) {
     btn.disabled = true;
-    btn.style.opacity = 0.4;
     setStatus('非対応', 'ng');
-    noteEl.textContent = 'iPhone/iPadでは「Bluefy」アプリで、AndroidではChromeで開いてください。';
+    noteEl.textContent = 'iPhone/iPadは「Bluefy」アプリで、AndroidはChromeで開いてください';
   }
 
-  /* ---------- 今日の天気予報 (Open-Meteo) ---------- */
+  /* ================= 今日の天気 (Open-Meteo) ================= */
+  var CLOUD = 'M18 44h26a10 10 0 0 0 1-19.9A14 14 0 0 0 18.5 27 8.5 8.5 0 0 0 18 44z';
+  var SUN_RAYS = 'M32 8v6M32 50v6M8 32h6M50 32h6M15 15l4 4M45 45l4 4M49 15l-4 4M19 45l-4 4';
+  var ICONS = {
+    sun: '<circle cx="32" cy="32" r="10"/><path d="' + SUN_RAYS + '"/>',
+    partly: '<circle cx="24" cy="22" r="7"/><path d="M24 7v3M24 34v1M9 22h3M36 22h3M13 11l2 2M35 11l-2 2"/><g transform="translate(8 8) scale(.85)"><path d="' + CLOUD + '"/></g>',
+    cloud: '<path d="' + CLOUD + '"/>',
+    rain: '<g transform="translate(0 -6)"><path d="' + CLOUD + '"/></g><path d="M24 46l-3 9M34 46l-3 9M44 46l-3 9"/>',
+    snow: '<g transform="translate(0 -6)"><path d="' + CLOUD + '"/></g><path d="M24 50v.1M34 55v.1M44 50v.1M29 46v.1M39 46v.1" stroke-width="5"/>',
+    thunder: '<g transform="translate(0 -6)"><path d="' + CLOUD + '"/></g><path d="M35 44l-7 10h9l-6 10"/>',
+    fog: '<path d="M12 24h40M8 34h44M14 44h36"/>'
+  };
   var WMO = {
-    0: ['\u2600\uFE0F', '快晴'], 1: ['\uD83C\uDF24\uFE0F', '晴れ'],
-    2: ['\u26C5', '晴れ時々くもり'], 3: ['\u2601\uFE0F', 'くもり'],
-    45: ['\uD83C\uDF2B\uFE0F', '霧'], 48: ['\uD83C\uDF2B\uFE0F', '霧'],
-    51: ['\uD83C\uDF26\uFE0F', '霧雨'], 53: ['\uD83C\uDF26\uFE0F', '霧雨'], 55: ['\uD83C\uDF26\uFE0F', '霧雨'],
-    56: ['\uD83C\uDF27\uFE0F', 'みぞれ'], 57: ['\uD83C\uDF27\uFE0F', 'みぞれ'],
-    61: ['\uD83C\uDF27\uFE0F', '小雨'], 63: ['\uD83C\uDF27\uFE0F', '雨'], 65: ['\uD83C\uDF27\uFE0F', '大雨'],
-    66: ['\uD83C\uDF27\uFE0F', 'みぞれ'], 67: ['\uD83C\uDF27\uFE0F', 'みぞれ'],
-    71: ['\u2744\uFE0F', '小雪'], 73: ['\u2744\uFE0F', '雪'], 75: ['\u2744\uFE0F', '大雪'], 77: ['\u2744\uFE0F', '雪'],
-    80: ['\uD83C\uDF26\uFE0F', 'にわか雨'], 81: ['\uD83C\uDF26\uFE0F', 'にわか雨'], 82: ['\uD83C\uDF27\uFE0F', '激しい雨'],
-    85: ['\uD83C\uDF28\uFE0F', 'にわか雪'], 86: ['\uD83C\uDF28\uFE0F', 'にわか雪'],
-    95: ['\u26C8\uFE0F', '雷雨'], 96: ['\u26C8\uFE0F', '雷雨'], 99: ['\u26C8\uFE0F', '雷雨']
+    0: ['sun', '快晴'], 1: ['sun', '晴れ'], 2: ['partly', '晴れ時々くもり'], 3: ['cloud', 'くもり'],
+    45: ['fog', '霧'], 48: ['fog', '霧'],
+    51: ['rain', '霧雨'], 53: ['rain', '霧雨'], 55: ['rain', '霧雨'], 56: ['rain', 'みぞれ'], 57: ['rain', 'みぞれ'],
+    61: ['rain', '小雨'], 63: ['rain', '雨'], 65: ['rain', '大雨'], 66: ['rain', 'みぞれ'], 67: ['rain', 'みぞれ'],
+    71: ['snow', '小雪'], 73: ['snow', '雪'], 75: ['snow', '大雪'], 77: ['snow', '雪'],
+    80: ['rain', 'にわか雨'], 81: ['rain', 'にわか雨'], 82: ['rain', '激しい雨'],
+    85: ['snow', 'にわか雪'], 86: ['snow', 'にわか雪'],
+    95: ['thunder', '雷雨'], 96: ['thunder', '雷雨'], 99: ['thunder', '雷雨']
   };
 
   function showWeather(d) {
-    var code = d.weather_code[0];
-    var w = WMO[code] || ['\uD83C\uDF21\uFE0F', '不明'];
-    document.getElementById('wicon').textContent = w[0];
-    document.getElementById('wlabel').textContent = w[1];
-    document.getElementById('wtemps').innerHTML =
-      '<span class="hi">' + Math.round(d.temperature_2m_max[0]) + '&deg;</span> / ' +
-      '<span class="lo">' + Math.round(d.temperature_2m_min[0]) + '&deg;</span>';
-    document.getElementById('wrain').textContent =
-      '降水確率 ' + d.precipitation_probability_max[0] + '%';
-    document.getElementById('wnote').textContent =
-      '更新 ' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+    var w = WMO[d.weather_code[0]] || ['cloud', '不明'];
+    var hi = Math.round(d.temperature_2m_max[0]), lo = Math.round(d.temperature_2m_min[0]);
+    var rain = d.precipitation_probability_max[0];
+    $('wicon').innerHTML = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[w[0]] + '</svg>';
+    $('wlabel').textContent = w[1];
+    $('wtemps').innerHTML = '<b>' + hi + '\u00B0</b> / ' + lo + '\u00B0';
+    $('wrain').textContent = 'RAIN ' + rain + '%';
+    weatherText = w[1] + ' ' + hi + '\u00B0/' + lo + '\u00B0 RAIN ' + rain + '%';
+    updateTicker();
   }
 
   async function loadWeather() {
-    document.getElementById('wplace').textContent = PLACE_NAME + ' の今日の天気';
+    $('wplace').textContent = PLACE_NAME;
     try {
       var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LATITUDE +
         '&longitude=' + LONGITUDE +
@@ -394,14 +597,48 @@
       var json = await res.json();
       showWeather(json.daily);
     } catch (e) {
-      document.getElementById('wlabel').textContent = '取得できません';
-      document.getElementById('wnote').textContent = 'ネット接続を確認してください';
+      $('wlabel').textContent = '取得できません';
+      $('wtemps').textContent = 'ネット接続を確認してください';
     }
   }
 
-  refreshViz();
+  /* ================= 見た目の確認用: ページのアドレスの最後に ?demo を付ける ================= */
+  function startDemo() {
+    var t = 24.6, h = 68.0, tmin = 19.2, tmax = 26.1, hmin = 55.0, hmax = 84.0;
+    function tick() {
+      t += (Math.random() - 0.45) * 1.6; h += (Math.random() - 0.5) * 3;
+      t = Math.max(-3, Math.min(38, t)); h = Math.max(15, Math.min(95, h));
+      tmin = Math.min(tmin, t); tmax = Math.max(tmax, t); hmin = Math.min(hmin, h); hmax = Math.max(hmax, h);
+      handleLine('Temp: ' + t.toFixed(1) + ' C');
+      handleLine('Humi: ' + h.toFixed(1) + ' %');
+      handleLine('TR ' + tmin.toFixed(1) + ' ' + tmax.toFixed(1));
+      handleLine('HR ' + hmin.toFixed(1) + ' ' + hmax.toFixed(1));
+    }
+    setStatus('DEMO', 'ok');
+    tick();
+    setInterval(tick, 3000);
+  }
+
+  /* ================= 日付と時計 ================= */
+  var DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  function tickClock() {
+    var d = new Date();
+    function z(n) { return n < 10 ? '0' + n : '' + n; }
+    $('clock').textContent = d.getFullYear() + '.' + z(d.getMonth() + 1) + '.' + z(d.getDate()) + ' ' + DOW[d.getDay()] + '  ' + z(d.getHours()) + ':' + z(d.getMinutes());
+  }
+
+  /* ================= 起動 ================= */
+  tickClock();
+  setInterval(tickClock, 20000);
+  $('plantname').textContent = PLACE_NAME;
+  buildRuler();
+  buildSegs();
+  buildGauge();
+  refresh();
+  window.addEventListener('resize', function () { placeRuler(); placeVpd(); });
   loadWeather();
   setInterval(loadWeather, 30 * 60 * 1000);
+  if (/[?&]demo/.test(location.search)) startDemo();
 })();
 </script>
 </body>
