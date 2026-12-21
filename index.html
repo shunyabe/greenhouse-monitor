@@ -217,7 +217,7 @@
     </div>
     <span id="status">未接続</span>
   </div>
-  <div class="meta"><span id="clock">--</span><span id="plantname">備前市穂浪</span></div>
+  <div class="meta"><span id="clock">--</span><span id="batt"></span><span id="plantname">備前市穂浪</span></div>
 
   <div class="stage">
     <section class="blk" id="temp">
@@ -242,7 +242,7 @@
         </div>
         <div class="gauge" id="gauge"><div class="vmk" id="vmk"></div><div class="zs" id="zs"></div></div>
         <div id="advice">センサーにつなぐと、ここに植物へのひとことが出ます</div>
-        <div class="fine">VPD＝空気の乾きやすさ。どれも目安の値です。種類や時期、育て方で適した範囲は変わります</div>
+        <div class="fine">VPD＝空気の乾きやすさ。目安は大学の花き（観賞植物）の栽培資料（多くの植物で0.7〜1.5kPa）を参考にしています。気温が低いとVPDは小さく出るので、冬は湿度（%）も見てください</div>
       </section>
 
       <section class="blk" id="weather">
@@ -286,7 +286,7 @@
   var tv = $('tv'), hv = $('hv');
   var tminEl = $('tmin'), tmaxEl = $('tmax'), hminEl = $('hmin'), hmaxEl = $('hmax');
   var tsegsEl = $('tsegs'), segsEl = $('segs');
-  var tmood = $('tmood'), hmood = $('hmood'), track = $('track');
+  var tmood = $('tmood'), hmood = $('hmood'), track = $('track'), battEl = $('batt');
   var vvEl = $('vv'), vzone = $('vmood'), vmk = $('vmk'), gauge = $('gauge'), zs = $('zs'), adviceEl = $('advice'), vmood = $('vmood');
   var root = document.documentElement;
   var themeMeta = $('themecolor');
@@ -557,7 +557,7 @@
   }
 
   /* ================= 温度・湿度の縦バー (どちらも25本・同じ表現) ================= */
-  var NSEG = 25, TMIN = 0, TMAX = 40;
+  var NSEG = 25, TMIN = -5, TMAX = 35;
   var tsegEls = [], segEls = [];
   function makeSegs(container) {
     var html = '';
@@ -590,18 +590,19 @@
   }
 
   /* ================= ひとこと (気温・湿度の印象) ================= */
-  function tempWord(t) { return t < 0 ? '氷点下' : t < 8 ? '冷涼' : t < 20 ? '快適' : t < 25 ? 'やや暖かい' : t < 30 ? '暑め' : '高温'; }
+  function tempWord(t) { return t < 0 ? '氷点下' : t < 3 ? '冷え込み' : t < 5 ? '低温' : t < 10 ? '冷涼' : t < 15 ? '涼しい' : t < 20 ? 'おだやか' : t < 25 ? '暖かい' : t < 30 ? '暑め' : t < 35 ? '暑い' : '高温'; }
   function humiWord(h) { return h < 35 ? '乾燥' : h < 55 ? 'やや乾き' : h < 82 ? 'しっとり' : h < 92 ? '多湿ぎみ' : '蒸れ注意'; }
 
   /* ================= 植物環境: VPD (飽差) ================= */
   // 飽差 = 空気がどれだけ水分を含めるか。小さい=蒸れやすい / 大きい=乾きやすい。単位 kPa
-  var VMAX = 2.0;
+  var VMAX = 2.5;
+  // 4段階: WET(蒸れ) / MOIST(しっとり) / BEST(多くの植物の目安の範囲) / DRY(乾燥)
+  //   VPD 0.3未満=WET / 0.3〜0.7=MOIST / 0.7〜1.5=BEST / 1.5超=DRY  (MSU Extension の資料を参考)
   var ZONES = [
-    { to: 0.4, name: '蒸れぎみ',     col: '#4b79c9' },
-    { to: 0.8, name: '植物に快適',   col: '#b6f25c' },
-    { to: 1.2, name: 'やや乾き気味', col: '#ffb547' },
-    { to: 1.6, name: '乾燥ぎみ',     col: '#ff8a3c' },
-    { to: 99,  name: '乾きすぎ',     col: '#ff5a3c' }
+    { to: 0.3, name: 'WET',   col: '#4b79c9' },
+    { to: 0.7, name: 'MOIST', col: '#5ec8c0' },
+    { to: 1.5, name: 'BEST',  col: '#b6f25c' },
+    { to: 99,  name: 'DRY',   col: '#ff8a3c' }
   ];
   function calcVpd(t, h) {
     var svp = 0.6108 * Math.exp(17.27 * t / (t + 237.3));
@@ -609,41 +610,55 @@
   }
   function zoneIndex(v) { var i = 0; while (i < ZONES.length - 1 && v >= ZONES[i].to) i++; return i; }
   function buildGauge() {
-    var html = '', i;
-    for (i = 0; i < ZONES.length; i++) html += '<div class="z" style="background:' + ZONES[i].col + '"></div>';
+    var html = '', i, prev = 0;
+    for (i = 0; i < ZONES.length; i++) {
+      var w = Math.min(ZONES[i].to, VMAX) - prev; prev = Math.min(ZONES[i].to, VMAX);
+      html += '<div class="z" style="flex:' + w.toFixed(2) + ' 1 0;background:' + ZONES[i].col + '"></div>';
+    }
     zs.innerHTML = html;
-    var labels = '';
-    for (i = 0; i <= 5; i++) {
-      var v = i * 0.4, left = v / VMAX * 100;
-      labels += '<div class="vl' + (i === 0 ? ' first' : i === 5 ? ' last' : '') + '" style="left:' + left + '%">' + v.toFixed(1) + '</div>';
+    var marks = [0, 0.3, 0.7, 1.5, 2.5], labels = '';
+    for (i = 0; i < marks.length; i++) {
+      labels += '<div class="vl' + (i === 0 ? ' first' : i === marks.length - 1 ? ' last' : '') + '" style="left:' + (marks[i] / VMAX * 100) + '%">' + marks[i].toFixed(1) + '</div>';
     }
     gauge.insertAdjacentHTML('beforeend', labels);
   }
-  // 見出しの右に出す総合判定 (温度や湿度の危険を優先し、それ以外は飽差のゾーン)
+  // 見出しの右に出す判定 (4段階)。気温が低いとVPDは小さく出るので、8℃未満は湿度(%)で決める
   function statusFor(t, h, z) {
-    if (t < 0)  return { text: '凍結注意', col: '#7cc4ff' };
-    if (t > 32) return { text: '高温注意', col: '#ff5a3c' };
-    if (t > 27) return { text: '暑め注意', col: '#ff8a3c' };
-    if (h > 92) return { text: '蒸れ注意', col: '#4b79c9' };
-    if (h < 30) return { text: '乾燥注意', col: '#ff8a3c' };
-    return { text: ZONES[z].name, col: ZONES[z].col };
+    var k = z;
+    if (t < 8) k = h > 90 ? 0 : h > 78 ? 1 : h < 40 ? 3 : 2;
+    return { idx: k, text: ZONES[k].name, col: ZONES[k].col };
   }
+  // 気温の一文 + 空気の湿り具合の一文。「この温度が快適」とは決めつけず、事実と一般的な傾向だけ伝える
+  // 露点(空気中の水分が水になる温度)。気温との差が小さいと結露しやすい
+  function dewPoint(t, h) {
+    var g = Math.log(Math.max(1, h) / 100) + 17.27 * t / (t + 237.3);
+    return 237.3 * g / (17.27 - g);
+  }
+  // 気温の一文 + 空気の湿り具合の一文 (+ 結露の一文)。「この温度が快適」とは決めつけず、事実と一般的な傾向だけ伝える
   function adviceFor(t, h, v) {
-    var z = zoneIndex(v);
-    if (t < 0) return '氷点下です。鉢や新芽が凍らないように、保温や覆いを考えて。';
-    if (t > 32) return '高温です。多くの植物が傷みます。遮光と換気を急いで。';
-    if (t > 27) return '暑めです。遮光と換気で、温度を下げましょう。';
-    if (h > 92) return '蒸れています。カビや根腐れが出やすいので、風を通して。';
-    if (h < 30) return '乾燥しています。鉢の乾きを確認して、加湿を考えて。';
-    if (z === 0) return '少し蒸れ気味です。風を通して、鉢の水はけも確認して。';
-    if (z === 1) {
-      if (t > 22) return '暖かめですが、湿り気は良好です。直射日光を避けて、風を通して。';
-      if (t < 8) return '冷涼でしっとりした、落ち着いた環境です。';
-      return 'しっとりと穏やかな、育ちやすい環境です。';
+    var z = zoneIndex(v), a, b, c = '';
+    if (t < 0) a = '氷点下です。鉢や新芽が凍らないように、保温や覆いを考えて。';
+    else if (t < 3) a = '冷え込んでいます。凍結の手前です。夜の保温を考えて。';
+    else if (t < 5) a = '低温です。多くの植物は生育が止まり、休眠する植物もあります。';
+    else if (t < 10) a = '冷涼です。生育はゆっくりになります。';
+    else if (t < 15) a = '涼しめです。生育はゆっくりで、暑さが苦手な植物には穏やかな気温です。';
+    else if (t < 20) a = 'おだやかな気温です。';
+    else if (t < 25) a = '暖かめです。晴れた日は温度が上がりやすいので、日中の換気を。';
+    else if (t <= 28) a = 'やや暑めです。暑さが苦手な植物は、換気や遮光を。';
+    else if (t <= 33) a = '暑いです。換気や遮光で、温度を下げましょう。';
+    else a = '高温です。多くの植物が傷みます。換気や遮光を急いで。';
+    if (t < 8) {   // 低温時は湿度(%)で見る
+      if (h > 90) b = '湿度が高めです。結露やカビが出やすいので、晴れた日中に換気を。';
+      else if (h > 78) b = 'しっとりした空気です。';
+      else if (h >= 40) b = '空気の湿り具合はふつうです。';
+      else b = '空気が乾いています。鉢の乾きを確認して。';
     }
-    if (z === 2) return 'やや乾き気味です。鉢の乾き具合に気をつけて。';
-    if (z === 3) return '乾燥ぎみです。霧吹きや遮光を考えましょう。';
-    return '乾きすぎです。加湿と遮光をしてください。';
+    else if (z === 0) b = '空気がかなり湿っています。病気が出やすいので、風を通して。';
+    else if (z === 1) b = 'しっとりした空気です。苗や挿し木には向きますが、病気に注意して風を通して。';
+    else if (z === 2) b = '空気の湿り具合は、多くの植物の目安の範囲内です。';
+    else b = v >= 2.0 ? '空気が乾きすぎです。加湿をしてください。' : '空気が乾きぎみです。鉢の乾きを確認して、加湿を考えて。';
+    if (t - dewPoint(t, h) < 2 && t < 20) c = ' 結露しやすい状態です。冷たい夜は、換気や除湿でカビを防いで。';
+    return a + ' ' + b + c;
   }
 
   function placeVpd() {
@@ -654,7 +669,8 @@
     vzone.textContent = st.text;
     vzone.style.color = st.col;
     var kids = zs.children;
-    for (var i = 0; i < kids.length; i++) { if (i === z) kids[i].classList.add('on'); else kids[i].classList.remove('on'); }
+    for (var i = 0; i < kids.length; i++) { if (i === st.idx) kids[i].classList.add('on'); else kids[i].classList.remove('on'); }
+    vmk.style.opacity = S.t < 8 ? '.35' : '1';   // 低温時は湿度で判定するので、VPDの印はうすくする
     var frac = Math.max(0, Math.min(1, v / VMAX));
     vmk.style.transform = 'translate3d(' + (frac * zs.clientWidth).toFixed(1) + 'px,0,0)';
     adviceEl.textContent = adviceFor(S.t, S.h, v);
@@ -689,6 +705,15 @@
   var decoder = new TextDecoder('utf-8');
 
   function handleLine(line) {
+    var vb = line.match(/^VB\s+([0-9.]+)/);          // 電池の電圧 (省電力版のプログラムが送ります)
+    if (vb) {
+      var bv = parseFloat(vb[1]);
+      if (!isNaN(bv)) {
+        battEl.textContent = '電池 ' + bv.toFixed(2) + 'V' + (bv < 2.4 ? ' 交換' : '');
+        battEl.style.color = bv < 2.4 ? '#ff8a3c' : '';
+      }
+      return;
+    }
     var r = line.match(/^(TR|HR)\s+(-?[0-9.]+)\s+(-?[0-9.]+)/);
     if (r) {
       var lo = parseFloat(r[2]), hi = parseFloat(r[3]);
@@ -809,34 +834,98 @@
     95: ['thunder', '雷雨'], 96: ['thunder', '雷雨'], 99: ['thunder', '雷雨']
   };
 
-  function showWeather(d) {
-    var code = d.weather_code[0];
-    var w = WMO[code] || ['cloud', '不明'];
-    var hi = Math.round(d.temperature_2m_max[0]), lo = Math.round(d.temperature_2m_min[0]);
-    var rain = d.precipitation_probability_max[0];
-    $('wicon').innerHTML = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[w[0]] + '</svg>';
-    $('wlabel').textContent = w[1];
-    $('wv').textContent = hi;
-    $('wsub').textContent = '最低 ' + lo + '\u00B0  /  降水 ' + rain + '%';
-    weatherText = w[1] + ' ' + hi + '\u00B0/' + lo + '\u00B0 RAIN ' + rain + '%';
-    wxCode = code;
+  var KIND_CODE = { sun: 0, partly: 2, cloud: 3, fog: 45, rain: 63, snow: 73, storm: 95 };   // 背景の動きを選ぶための代表コード
+  var KIND_ICON = { sun: 'sun', partly: 'partly', cloud: 'cloud', fog: 'fog', rain: 'rain', snow: 'snow', storm: 'thunder' };
+
+  function renderWeather(o) {
+    $('wicon').innerHTML = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[KIND_ICON[o.kind]] + '</svg>';
+    $('wlabel').textContent = o.label;
+    $('wv').textContent = o.hi === null ? '--' : Math.round(o.hi);
+    $('wsub').textContent = (o.lo === null ? '' : '最低 ' + Math.round(o.lo) + '\u00B0  /  ') + '降水 ' + (o.pop === null ? '--' : o.pop) + '%' +
+      (o.lo !== null && o.lo <= 3 ? '  /  冷え込み注意' : '');
+    $('wplace').textContent = o.src;
+    weatherText = o.label + ' ' + (o.hi === null ? '' : Math.round(o.hi) + '\u00B0') + ' RAIN ' + (o.pop === null ? '--' : o.pop) + '%';
+    wxCode = o.code !== undefined ? o.code : KIND_CODE[o.kind];
     applyWeather();
     updateTicker();
+  }
+
+  // ---- 気象庁の天気予報 (Yahoo!天気などの元になっている公式の予報) ----
+  var JMA_URL = 'https://www.jma.go.jp/bosai/forecast/data/forecast/330000.json';   // 岡山県
+  var JMA_AREA = '330010';    // 岡山県南部 (備前市はここ)
+  var JMA_POINT = '66408';    // 気温の地点: 岡山
+  function ymd(d) {
+    function z(n) { return n < 10 ? '0' + n : '' + n; }
+    return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+  }
+  function pickArea(areas, code) {
+    for (var i = 0; i < areas.length; i++) if (areas[i].area && areas[i].area.code === code) return areas[i];
+    return areas[0];
+  }
+  // 天気の文章から、アイコンと背景の種類を決める
+  function jmaKind(text, pop) {
+    var first = text.charAt(0);
+    var precip = /雨|雪|みぞれ|あられ/.test(text);
+    var primaryPrecip = first === '雨' || first === '雪';
+    if (/雷/.test(text)) return 'storm';
+    if (precip && (primaryPrecip || (pop !== null && pop >= 50))) return (/雪/.test(text) && (!/雨/.test(text) || first === '雪')) ? 'snow' : 'rain';
+    if (/霧/.test(text) && first === '霧') return 'fog';
+    if (first === '晴') return /くもり|曇/.test(text) ? 'partly' : 'sun';
+    return 'cloud';
+  }
+  async function loadJma() {
+    var res = await fetch(JMA_URL);
+    if (!res.ok) throw new Error('jma ' + res.status);
+    var data = await res.json();
+    var ts = data[0].timeSeries, today = ymd(new Date()), i;
+    var wA = pickArea(ts[0].areas, JMA_AREA), idx = 0;
+    for (i = 0; i < ts[0].timeDefines.length; i++) if (ts[0].timeDefines[i].slice(0, 10) === today) { idx = i; break; }
+    var text = (wA.weathers[idx] || '').replace(/[\s\u3000]+/g, '');
+    if (!text) throw new Error('no text');
+    var pop = null, pA = pickArea(ts[1].areas, JMA_AREA);
+    for (i = 0; i < ts[1].timeDefines.length; i++) {
+      if (ts[1].timeDefines[i].slice(0, 10) !== today) continue;
+      var pv = parseInt(pA.pops[i], 10);
+      if (!isNaN(pv) && (pop === null || pv > pop)) pop = pv;
+    }
+    var temps = [], tA = pickArea(ts[2].areas, JMA_POINT);
+    for (i = 0; i < ts[2].timeDefines.length; i++) {
+      if (ts[2].timeDefines[i].slice(0, 10) !== today) continue;
+      var tv = parseFloat(tA.temps[i]);
+      if (!isNaN(tv)) temps.push(tv);
+    }
+    var hi = temps.length ? Math.max.apply(null, temps) : null;
+    var lo = temps.length > 1 ? Math.min.apply(null, temps) : null;
+    var kind = jmaKind(text, pop), code = KIND_CODE[kind];
+    if (kind === 'rain' && /大雨|激しく/.test(text)) code = 65;
+    if (kind === 'snow' && /大雪/.test(text)) code = 75;
+    return { label: text, kind: kind, code: code, hi: hi, lo: lo, pop: pop, src: '気象庁 岡山県南部' };
+  }
+
+  // ---- 予備: Open-Meteo の「いまの天気」(気象庁に接続できないとき) ----
+  async function loadOpenMeteo() {
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LATITUDE + '&longitude=' + LONGITUDE +
+      '&current=weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1';
+    var res = await fetch(url);
+    var j = await res.json();
+    var code = j.current.weather_code;
+    var w = WMO[code] || ['cloud', '不明'];
+    var kind = { sun: 'sun', partly: 'partly', cloud: 'cloud', fog: 'fog', rain: 'rain', snow: 'snow', thunder: 'storm' }[w[0]] || 'cloud';
+    return { label: w[1], kind: kind, code: code, hi: j.daily.temperature_2m_max[0], lo: j.daily.temperature_2m_min[0],
+             pop: j.daily.precipitation_probability_max[0], src: 'Open-Meteo(いま)' };
   }
 
   async function loadWeather() {
     $('wplace').textContent = PLACE_NAME;
     try {
-      var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LATITUDE +
-        '&longitude=' + LONGITUDE +
-        '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
-        '&timezone=auto&forecast_days=1';
-      var res = await fetch(url);
-      var json = await res.json();
-      showWeather(json.daily);
+      renderWeather(await loadJma());
     } catch (e) {
-      $('wlabel').textContent = '取得できません';
-      $('wsub').textContent = 'ネット接続を確認';
+      try {
+        renderWeather(await loadOpenMeteo());
+      } catch (e2) {
+        $('wlabel').textContent = '取得できません';
+        $('wsub').textContent = 'ネット接続を確認';
+      }
     }
   }
 
@@ -851,6 +940,7 @@
       handleLine('Humi: ' + h.toFixed(1) + ' %');
       handleLine('TR ' + tmin.toFixed(1) + ' ' + tmax.toFixed(1));
       handleLine('HR ' + hmin.toFixed(1) + ' ' + hmax.toFixed(1));
+      handleLine('VB 2.95');
     }
     setStatus('DEMO', 'ok');
     tick();
