@@ -125,6 +125,7 @@
 
   /* ---- 04 天気 ---- */
   #weather { padding-bottom: 14px; }
+  .cap2 { font-size: 13px; font-weight: 700; letter-spacing: .14em; color: var(--dim); margin-top: 10px; }
   .wtxt { text-align: right; max-width: 52%; }
   #wicon { width: 42px; height: 42px; margin: 0 0 8px auto; color: var(--acc); transition: color .9s var(--ease); }
   #wicon svg { width: 100%; height: 100%; display: block; }
@@ -246,9 +247,9 @@
       </section>
 
       <section class="blk" id="weather">
-        <div class="hd"><span><span class="idx">04</span>外の天気<span class="en">TODAY</span></span><span id="wplace">--</span></div>
+        <div class="hd"><span><span class="idx">04</span>今日の天気予報<span class="en">FORECAST</span></span><span id="wplace">--</span></div>
         <div class="row">
-          <div class="big"><span id="wv">--</span><sup>%</sup></div>
+          <div><div class="big"><span id="wv">--</span><sup>%</sup></div><div class="cap2">降水確率</div></div>
           <div class="wtxt">
             <div id="wicon"></div>
             <div id="wlabel">読み込み中</div>
@@ -273,6 +274,7 @@
 (function () {
   // ===== 設定: 天気予報の場所 =====
   var PLACE_NAME = '備前市穂浪';
+  var BATT_CELLS = 3;         // 単三電池の本数 (電池の電圧を1本あたりに直して、交換の目安を決める)
   var LATITUDE = 34.75;
   var LONGITUDE = 134.24;
   // ================================
@@ -317,19 +319,19 @@
 
   /* ================= 天気で変わる背景 + 動き (canvas) ================= */
   var THEMES = {
-    none:   { bg: '#0b110d', fg: [233, 241, 228] },
-    sunD:   { bg: '#69c6ff', fg: [4, 32, 47], light: true },
-    sunN:   { bg: '#0a1232', fg: [233, 241, 255] },
-    cloudD: { bg: '#566370', fg: [242, 245, 247] },
-    cloudN: { bg: '#1c232c', fg: [230, 236, 241] },
-    fogD:   { bg: '#66706a', fg: [243, 246, 241] },
-    fogN:   { bg: '#1d2420', fg: [230, 238, 232] },
-    rainD:  { bg: '#3b4651', fg: [238, 243, 246] },
-    rainN:  { bg: '#171d24', fg: [226, 233, 240] },
+    none:   { bg: '#0b110d', fg: [255, 255, 255] },
+    sunD:   { bg: '#2678cc', fg: [255, 255, 255] },
+    sunN:   { bg: '#0a1232', fg: [255, 255, 255] },
+    cloudD: { bg: '#566370', fg: [255, 255, 255] },
+    cloudN: { bg: '#1c232c', fg: [255, 255, 255] },
+    fogD:   { bg: '#66706a', fg: [255, 255, 255] },
+    fogN:   { bg: '#1d2420', fg: [255, 255, 255] },
+    rainD:  { bg: '#3b4651', fg: [255, 255, 255] },
+    rainN:  { bg: '#171d24', fg: [255, 255, 255] },
     snowD:  { bg: '#5f7690', fg: [255, 255, 255] },
-    snowN:  { bg: '#1e2a3a', fg: [232, 240, 250] },
-    stormD: { bg: '#1f1535', fg: [243, 236, 255] },
-    stormN: { bg: '#140d24', fg: [243, 236, 255] }
+    snowN:  { bg: '#1e2a3a', fg: [255, 255, 255] },
+    stormD: { bg: '#1f1535', fg: [255, 255, 255] },
+    stormN: { bg: '#140d24', fg: [255, 255, 255] }
   };
   function kindFromCode(c) {
     if (c <= 1) return 'sun';
@@ -457,16 +459,16 @@
     if (k === 'sun' || k === 'partly') {
       if (!FX.night) {       // 昼: 平らな円を重ねた太陽 (段階的な光の輪 + ゆっくり広がる波紋)
         var base = Math.min(W, H), big = k === 'sun';
-        var R = base * (big ? .17 : .11) * (1 + .015 * Math.sin(t * 1.1));
-        var cx = W * .92, cy = H * .03;
-        var halos = big ? [[2.3, .09], [1.8, .13], [1.4, .19]] : [[1.9, .10], [1.45, .16]];
+        var R = base * (big ? .12 : .085) * (1 + .015 * Math.sin(t * 1.1));
+        var cx = W * .965, cy = -H * .03;     // 右上の角から顔を出す (白い文字と重ならない位置)
+        var halos = big ? [[2.4, .05], [1.8, .08], [1.4, .12]] : [[1.9, .06], [1.45, .10]];
         for (i = 0; i < halos.length; i++) {
           ctx.fillStyle = 'rgba(255,248,204,' + halos[i][1] + ')';
           ctx.beginPath(); ctx.arc(cx, cy, R * halos[i][0] * (1 + .018 * Math.sin(t * .8 + i)), 0, 6.2832); ctx.fill();
         }
         var ph = (t % 8) / 8;     // 8秒ごとに1本、輪が広がって消える
         ctx.strokeStyle = 'rgba(255,251,222,' + ((1 - ph) * .7).toFixed(3) + ')';
-        ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R * (1.15 + ph * 2.6), 0, 6.2832); ctx.stroke();
+        ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R * (1.15 + ph * 3.0), 0, 6.2832); ctx.stroke();
         ctx.fillStyle = '#fff8d4'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
       }
       if (k === 'sun' && !FX.night) {   // 光の粒
@@ -712,12 +714,18 @@
   var decoder = new TextDecoder('utf-8');
 
   function handleLine(line) {
-    var vb = line.match(/^VB\s+([0-9.]+)/);          // 電池の電圧 (省電力版のプログラムが送ります)
+    var vb = line.match(/^(VB|VD)\s+([0-9.]+)/);     // VB=電池の電圧 / VD=マイコンの電源電圧 (プログラムが送ります)
     if (vb) {
-      var bv = parseFloat(vb[1]);
+      var bv = parseFloat(vb[2]), low = false;
       if (!isNaN(bv)) {
-        battEl.textContent = '電池 ' + bv.toFixed(2) + 'V' + (bv < 2.4 ? ' 交換' : '');
-        battEl.style.color = bv < 2.4 ? '#ff8a3c' : '';
+        if (vb[1] === 'VB') {      // 電池そのもの: 1本あたり1.3V未満(アルカリがほぼ空)で「交換」
+          low = bv / BATT_CELLS < 1.3;
+          battEl.textContent = '電池 ' + bv.toFixed(2) + 'V' + (low ? ' 交換' : '');
+        } else {                   // 電源電圧: 3.3V前後で一定。下がり始めたら電池切れが近い
+          low = bv < 2.9;
+          battEl.textContent = '電源 ' + bv.toFixed(2) + 'V' + (low ? ' 低下' : '');
+        }
+        battEl.style.color = low ? '#ff8a3c' : '';
       }
       return;
     }
@@ -848,7 +856,7 @@
     $('wicon').innerHTML = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[KIND_ICON[o.kind]] + '</svg>';
     $('wlabel').textContent = o.label;
     $('wv').textContent = o.pop === null ? '--' : o.pop;          // 大きい数字は降水確率
-    $('wsub').textContent = '降水確率' + (o.lo !== null && o.lo <= 3 ? '  /  冷え込み注意' : '');
+    $('wsub').textContent = (o.lo !== null && o.lo <= 3) ? '冷え込み注意' : '';
     $('wplace').textContent = o.src;
     weatherText = o.label + ' RAIN ' + (o.pop === null ? '--' : o.pop) + '%';
     wxCode = o.code !== undefined ? o.code : KIND_CODE[o.kind];
@@ -946,7 +954,7 @@
       handleLine('Humi: ' + h.toFixed(1) + ' %');
       handleLine('TR ' + tmin.toFixed(1) + ' ' + tmax.toFixed(1));
       handleLine('HR ' + hmin.toFixed(1) + ' ' + hmax.toFixed(1));
-      handleLine('VB 2.95');
+      handleLine('VB 4.62');
     }
     setStatus('DEMO', 'ok');
     tick();
