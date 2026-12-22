@@ -248,7 +248,7 @@
       <section class="blk" id="weather">
         <div class="hd"><span><span class="idx">04</span>外の天気<span class="en">TODAY</span></span><span id="wplace">--</span></div>
         <div class="row">
-          <div class="big"><span id="wv">--</span><sup>&deg;C</sup></div>
+          <div class="big"><span id="wv">--</span><sup>%</sup></div>
           <div class="wtxt">
             <div id="wicon"></div>
             <div id="wlabel">読み込み中</div>
@@ -384,7 +384,7 @@
       for (i = 0; i < FX.level; i++) FX.parts.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(1.2, 3.6), ph: rnd(0, 6.28), sp: rnd(30, 80) });
     }
     if (k === 'sun') {
-      for (i = 0; i < 38; i++) FX.parts.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(1, 2.6), ph: rnd(0, 6.28), sp: rnd(6, 18) });
+      for (i = 0; i < 22; i++) FX.parts.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(.9, 2.2), ph: rnd(0, 6.28), sp: rnd(6, 16) });
     }
     if ((k === 'sun' || k === 'partly') && FX.night) {
       for (i = 0; i < 70; i++) FX.stars.push({ x: rnd(0, W), y: rnd(0, H * .75), r: rnd(.6, 1.7), ph: rnd(0, 6.28), sp: rnd(.8, 2.2) });
@@ -455,17 +455,19 @@
       ctx.fill();
     }
     if (k === 'sun' || k === 'partly') {
-      if (!FX.night) {       // 昼: ベタ塗りの太陽 + ゆっくり回る光線
-        var R = Math.min(W, H) * (k === 'sun' ? .075 : .055) * (1 + .03 * Math.sin(t * 1.4));
-        var cx = W * .93, cy = H * .1;
-        ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,243,176,.9)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath();
-        for (i = 0; i < 12; i++) {
-          var a = t * .14 + i * .5236;
-          ctx.moveTo(cx + Math.cos(a) * R * 1.35, cy + Math.sin(a) * R * 1.35);
-          ctx.lineTo(cx + Math.cos(a) * R * 1.8, cy + Math.sin(a) * R * 1.8);
+      if (!FX.night) {       // 昼: 平らな円を重ねた太陽 (段階的な光の輪 + ゆっくり広がる波紋)
+        var base = Math.min(W, H), big = k === 'sun';
+        var R = base * (big ? .17 : .11) * (1 + .015 * Math.sin(t * 1.1));
+        var cx = W * .92, cy = H * .03;
+        var halos = big ? [[2.3, .09], [1.8, .13], [1.4, .19]] : [[1.9, .10], [1.45, .16]];
+        for (i = 0; i < halos.length; i++) {
+          ctx.fillStyle = 'rgba(255,248,204,' + halos[i][1] + ')';
+          ctx.beginPath(); ctx.arc(cx, cy, R * halos[i][0] * (1 + .018 * Math.sin(t * .8 + i)), 0, 6.2832); ctx.fill();
         }
-        ctx.stroke();
+        var ph = (t % 8) / 8;     // 8秒ごとに1本、輪が広がって消える
+        ctx.strokeStyle = 'rgba(255,251,222,' + ((1 - ph) * .7).toFixed(3) + ')';
+        ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R * (1.15 + ph * 2.6), 0, 6.2832); ctx.stroke();
+        ctx.fillStyle = '#fff8d4'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
       }
       if (k === 'sun' && !FX.night) {   // 光の粒
         ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath();
@@ -604,6 +606,11 @@
     { to: 1.5, name: 'BEST',  col: '#b6f25c' },
     { to: 99,  name: 'DRY',   col: '#ff8a3c' }
   ];
+  function darkenHex(hex) {      // 明るい背景用に、色を濃くする
+    var c = [parseInt(hex.substr(1, 2), 16), parseInt(hex.substr(3, 2), 16), parseInt(hex.substr(5, 2), 16)];
+    var m = mixc(c, [4, 32, 47], 0.5);
+    return 'rgb(' + m.join(',') + ')';
+  }
   function calcVpd(t, h) {
     var svp = 0.6108 * Math.exp(17.27 * t / (t + 237.3));
     return Math.max(0, svp * (1 - h / 100));
@@ -667,7 +674,7 @@
     tween(vvEl, v, 2);
     var st = statusFor(S.t, S.h, z);
     vzone.textContent = st.text;
-    vzone.style.color = st.col;
+    vzone.style.color = lightTheme ? darkenHex(st.col) : st.col;
     var kids = zs.children;
     for (var i = 0; i < kids.length; i++) { if (i === st.idx) kids[i].classList.add('on'); else kids[i].classList.remove('on'); }
     vmk.style.opacity = S.t < 8 ? '.35' : '1';   // 低温時は湿度で判定するので、VPDの印はうすくする
@@ -840,11 +847,10 @@
   function renderWeather(o) {
     $('wicon').innerHTML = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[KIND_ICON[o.kind]] + '</svg>';
     $('wlabel').textContent = o.label;
-    $('wv').textContent = o.hi === null ? '--' : Math.round(o.hi);
-    $('wsub').textContent = (o.lo === null ? '' : '最低 ' + Math.round(o.lo) + '\u00B0  /  ') + '降水 ' + (o.pop === null ? '--' : o.pop) + '%' +
-      (o.lo !== null && o.lo <= 3 ? '  /  冷え込み注意' : '');
+    $('wv').textContent = o.pop === null ? '--' : o.pop;          // 大きい数字は降水確率
+    $('wsub').textContent = '降水確率' + (o.lo !== null && o.lo <= 3 ? '  /  冷え込み注意' : '');
     $('wplace').textContent = o.src;
-    weatherText = o.label + ' ' + (o.hi === null ? '' : Math.round(o.hi) + '\u00B0') + ' RAIN ' + (o.pop === null ? '--' : o.pop) + '%';
+    weatherText = o.label + ' RAIN ' + (o.pop === null ? '--' : o.pop) + '%';
     wxCode = o.code !== undefined ? o.code : KIND_CODE[o.kind];
     applyWeather();
     updateTicker();
