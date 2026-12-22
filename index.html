@@ -218,7 +218,8 @@
     </div>
     <span id="status">未接続</span>
   </div>
-  <div class="meta"><span id="clock">--</span><span id="batt"></span><span id="plantname">備前市穂浪</span></div>
+  <div class="meta"><span id="clock">--</span><span id="plantname">備前市穂浪</span></div>
+  <div class="meta" id="battrow" style="display:none;margin-top:-6px"><span id="batt"></span></div>
 
   <div class="stage">
     <section class="blk" id="temp">
@@ -289,6 +290,26 @@
   var tminEl = $('tmin'), tmaxEl = $('tmax'), hminEl = $('hmin'), hmaxEl = $('hmax');
   var tsegsEl = $('tsegs'), segsEl = $('segs');
   var tmood = $('tmood'), hmood = $('hmood'), track = $('track'), battEl = $('batt');
+
+  /* ================= 電池まわりの表示: 稼働時間 (+ 電池の電圧) ================= */
+  var battState = { up: null, volt: '', warn: false, saved: null };
+  try { var sv = localStorage.getItem('thermo-up'); if (sv) battState.saved = JSON.parse(sv); } catch (e) {}
+  function fmtUp(sec) {
+    var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+    return d > 0 ? d + '日' + h + '時間' : (h > 0 ? h + '時間' + m + '分' : m + '分');
+  }
+  function renderBatt() {
+    var parts = [], z = function (n) { return n < 10 ? '0' + n : '' + n; };
+    if (battState.up !== null) parts.push('稼働 ' + fmtUp(battState.up));
+    else if (battState.saved) {
+      var d = new Date(battState.saved.at);
+      parts.push('前回の確認 稼働 ' + fmtUp(battState.saved.sec) + ' (' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ')');
+    }
+    if (battState.volt) parts.push(battState.volt);
+    battEl.textContent = parts.join('  /  ');
+    battEl.style.color = battState.warn ? '#ff8a3c' : '';
+    $('battrow').style.display = parts.length ? 'flex' : 'none';
+  }
   var vvEl = $('vv'), vzone = $('vmood'), vmk = $('vmk'), gauge = $('gauge'), zs = $('zs'), adviceEl = $('advice'), vmood = $('vmood');
   var root = document.documentElement;
   var themeMeta = $('themecolor');
@@ -714,18 +735,28 @@
   var decoder = new TextDecoder('utf-8');
 
   function handleLine(line) {
+    var up = line.match(/^UP\s+(\d+)/);              // 稼働秒数 (電池を入れてから動いている時間)
+    if (up) {
+      battState.up = parseInt(up[1], 10);
+      try { localStorage.setItem('thermo-up', JSON.stringify({ sec: battState.up, at: Date.now() })); } catch (e) {}
+      renderBatt();
+      return;
+    }
     var vb = line.match(/^(VB|VD)\s+([0-9.]+)/);     // VB=電池の電圧 / VD=マイコンの電源電圧 (プログラムが送ります)
     if (vb) {
-      var bv = parseFloat(vb[2]), low = false;
+      var bv = parseFloat(vb[2]);
       if (!isNaN(bv)) {
-        if (vb[1] === 'VB') {      // 電池そのもの: 1本あたり1.3V未満(アルカリがほぼ空)で「交換」
-          low = bv / BATT_CELLS < 1.3;
-          battEl.textContent = '電池 ' + bv.toFixed(2) + 'V' + (low ? ' 交換' : '');
-        } else {                   // 電源電圧: 3.3V前後で一定。下がり始めたら電池切れが近い
-          low = bv < 2.9;
-          battEl.textContent = '電源 ' + bv.toFixed(2) + 'V' + (low ? ' 低下' : '');
+        if (vb[1] === 'VB') {      // 電池そのもの (分圧の配線をしたとき): 1本あたり1.3V未満で「交換」
+          var low = bv / BATT_CELLS < 1.3;
+          battState.volt = '電池 ' + bv.toFixed(2) + 'V' + (low ? ' 交換' : '');
+          battState.warn = low;
+        } else if (bv < 3.0) {     // 電源電圧(通常は3.3V前後で一定で、電池の残りは分かりません)。下がったときだけ警告する
+          battState.volt = '電源電圧が低下 ' + bv.toFixed(2) + 'V (電池切れ間近)';
+          battState.warn = true;
+        } else {
+          battState.volt = ''; battState.warn = false;
         }
-        battEl.style.color = low ? '#ff8a3c' : '';
+        renderBatt();
       }
       return;
     }
@@ -945,6 +976,7 @@
 
   /* ================= 見た目の確認用: ページのアドレスの最後に ?demo を付ける ================= */
   function startDemo() {
+    var demoT0 = Date.now();
     var t = 24.6, h = 68.0, tmin = 19.2, tmax = 26.1, hmin = 55.0, hmax = 84.0;
     function tick() {
       t += (Math.random() - 0.45) * 1.6; h += (Math.random() - 0.5) * 3;
@@ -955,6 +987,7 @@
       handleLine('TR ' + tmin.toFixed(1) + ' ' + tmax.toFixed(1));
       handleLine('HR ' + hmin.toFixed(1) + ' ' + hmax.toFixed(1));
       handleLine('VB 4.62');
+      handleLine('UP ' + (3 * 86400 + 4 * 3600 + Math.floor((Date.now() - demoT0) / 1000)));
     }
     setStatus('DEMO', 'ok');
     tick();
@@ -977,6 +1010,7 @@
   /* ================= 起動 ================= */
   tickClock();
   setInterval(tickClock, 20000);
+  renderBatt();
   $('plantname').textContent = PLACE_NAME;
   buildSegs();
   buildGauge();
