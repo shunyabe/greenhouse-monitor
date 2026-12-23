@@ -18,7 +18,7 @@
     --fg: #e9f1e4;
     --dim: rgba(233, 241, 228, .55);
     --line: rgba(233, 241, 228, .22);
-    --acc: #b6f25c;
+    --acc: #4cff50;
     --btnbg: var(--acc);
     --btnfg: #0b110d;
     --num: min(26vw, 13vh);
@@ -57,7 +57,7 @@
   }
   #status.ok::before {
     content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
-    background: var(--acc); margin-right: 7px; animation: pulse 1.6s ease-in-out infinite;
+    background: #ff2d2d; margin-right: 7px; animation: pulse 1.6s ease-in-out infinite;
   }
   #status.ng { border-style: dashed; }
   @keyframes pulse { 50% { opacity: .2; } }
@@ -143,23 +143,23 @@
 
   #btn {
     display: flex; align-items: center; justify-content: space-between;
-    width: 100%; height: 68px; margin-top: 14px; padding: 0 10px 0 28px;
+    width: min(100%, 230px); height: 44px; margin: 14px auto 0; padding: 0 6px 0 20px;
     border: 0; border-radius: 999px;
     background: var(--btnbg); color: var(--btnfg);
-    font-family: var(--display); font-weight: 700; font-size: 22px;
+    font-family: var(--display); font-weight: 700; font-size: 16px;
     transition: transform .4s var(--spring), background-color .9s var(--ease);
     cursor: pointer;
   }
   #btn:active { transform: scale(.97); }
   #btn:disabled { opacity: .3; }
   .disc {
-    width: 48px; height: 48px; border-radius: 50%;
+    width: 32px; height: 32px; border-radius: 50%;
     background: var(--btnfg); color: var(--btnbg);
     display: flex; align-items: center; justify-content: center;
     transition: transform .55s var(--spring), color .9s var(--ease);
   }
-  .disc svg { width: 22px; height: 22px; }
-  #btn:active .disc { transform: translateX(-8px) rotate(-45deg); }
+  .disc svg { width: 16px; height: 16px; }
+  #btn:active .disc { transform: translateX(-5px) rotate(-45deg); }
   #btn.on .disc { transform: rotate(-45deg); }
   #note { font-size: 11px; font-weight: 700; letter-spacing: .06em; margin-top: 10px; min-height: 1.3em; color: var(--dim); }
 
@@ -182,8 +182,8 @@
     .fine { display: none; }
     .foot { display: flex; flex-wrap: wrap; align-items: center; padding: 8px 0 8px; }
     .ticker { flex: 1; min-width: 0; }
-    #btn { width: 250px; height: 52px; margin: 0 0 0 14px; font-size: 19px; }
-    .disc { width: 38px; height: 38px; }
+    #btn { width: 190px; height: 38px; margin: 0 0 0 14px; font-size: 14px; }
+    .disc { width: 28px; height: 28px; }
     #note { width: 100%; margin-top: 4px; min-height: 0; font-size: 10px; }
   }
   /* ---- 横向き(スマホ): 4列 ---- */
@@ -214,7 +214,7 @@
   <div class="top">
     <div class="brand">
       <svg id="sprout" class="acc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22V11"/><path d="M12 14C7 14 5 11.5 5 7.5c4.5 0 7 2.2 7 6.5z"/><path d="M12 11.5c0-4 2.2-6.5 7-6.5 0 4-2.3 6.5-7 6.5z"/></svg>
-      <span>GH-01 / GREENHOUSE</span>
+      <span>GREENHOUSE</span>
     </div>
     <span id="status">未接続</span>
   </div>
@@ -319,7 +319,7 @@
   var weatherText = '';
 
   /* ================= 色: 背景は深い緑黒で固定。アクセント色だけ気温で変わる ================= */
-  var ACC = [[0, [124, 196, 255]], [8, [110, 224, 208]], [15, [182, 242, 92]], [22, [255, 181, 71]], [30, [255, 90, 60]]];
+  var ACC = [[0, [124, 196, 255]], [8, [110, 224, 208]], [15, [76, 255, 80]], [22, [255, 181, 71]], [30, [255, 90, 60]]];
   function mixc(a, b, k) {
     return [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k), Math.round(a[2] + (b[2] - a[2]) * k)];
   }
@@ -626,7 +626,7 @@
   var ZONES = [
     { to: 0.3, name: 'WET',   col: '#4b79c9' },
     { to: 0.7, name: 'MOIST', col: '#5ec8c0' },
-    { to: 1.5, name: 'BEST',  col: '#b6f25c' },
+    { to: 1.5, name: 'BEST',  col: '#4cff50' },
     { to: 99,  name: 'DRY',   col: '#ff8a3c' }
   ];
   function darkenHex(hex) {      // 明るい背景用に、色を濃くする
@@ -708,7 +708,18 @@
   }
 
   /* ================= ティッカー ================= */
+  var newsTitles = [];                 // NHKニュースの見出し (取得できたとき)
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function setTicker(parts) {
+    var one = '';
+    for (var i = 0; i < parts.length; i++) one += '<span>' + esc(parts[i]) + '</span><i>/</i>';
+    track.innerHTML = '<span style="padding:0">' + one + '</span><span style="padding:0">' + one + '</span>';
+    // 速さをそろえる (1秒に約60px)
+    var w = track.scrollWidth / 2;
+    track.style.animationDuration = Math.max(30, Math.round(w / 60)) + 's';
+  }
   function updateTicker() {
+    if (newsTitles.length) return;     // ニュースがあるときは、センサーの値では書き換えない
     var parts = [];
     parts.push(PLACE_NAME);
     if (weatherText) parts.push(weatherText);
@@ -716,9 +727,47 @@
     if (S.h !== null) parts.push('HUMID ' + S.h.toFixed(1) + '%');
     if (S.v !== undefined) parts.push('VPD ' + S.v.toFixed(2) + 'kPa');
     if (S.tmin !== null) parts.push('LOW ' + S.tmin.toFixed(1) + '\u00B0 / HIGH ' + S.tmax.toFixed(1) + '\u00B0');
-    var one = '';
-    for (var i = 0; i < parts.length; i++) one += '<span>' + parts[i] + '</span><i>/</i>';
-    track.innerHTML = '<span style="padding:0">' + one + '</span><span style="padding:0">' + one + '</span>';
+    setTicker(parts);
+  }
+
+  /* ================= 今日のNHKニュース (見出しだけを表示) ================= */
+  var NHK_RSS = 'https://www.nhk.or.jp/rss/news/cat0.xml';      // NHK NEWS WEB 主要ニュース
+  function parseRssXml(text) {
+    var doc = new DOMParser().parseFromString(text, 'text/xml');
+    var items = doc.querySelectorAll('item'), out = [];
+    for (var i = 0; i < items.length; i++) {
+      var t = items[i].querySelector('title'), d = items[i].querySelector('pubDate');
+      if (t && t.textContent) out.push({ title: t.textContent.trim(), date: d ? new Date(d.textContent) : null });
+    }
+    return out;
+  }
+  async function fetchNews() {
+    // 1) NHKから直接  2) 中継サービス(rss2json)  3) 中継サービス(allorigins)。ブラウザの制限で直接読めないことがあるため
+    try {
+      var r1 = await fetch(NHK_RSS);
+      if (r1.ok) { var a1 = parseRssXml(await r1.text()); if (a1.length) return a1; }
+    } catch (e) {}
+    try {
+      var r2 = await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(NHK_RSS));
+      var j = await r2.json();
+      if (j && j.items && j.items.length) {
+        return j.items.map(function (it) { return { title: it.title, date: it.pubDate ? new Date(String(it.pubDate).replace(' ', 'T') + 'Z') : null }; });
+      }
+    } catch (e) {}
+    try {
+      var r3 = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(NHK_RSS));
+      if (r3.ok) { var a3 = parseRssXml(await r3.text()); if (a3.length) return a3; }
+    } catch (e) {}
+    return [];
+  }
+  async function loadNews() {
+    var items = await fetchNews();
+    if (!items.length) { newsTitles = []; updateTicker(); return; }
+    var today = ymd(new Date()), todays = [];
+    for (var i = 0; i < items.length; i++) if (items[i].date && ymd(items[i].date) === today) todays.push(items[i]);
+    var pick = todays.length >= 3 ? todays : items;           // 今日の分が少ないときは、最新のものを使う
+    newsTitles = pick.slice(0, 12).map(function (x) { return x.title; });
+    setTicker(['NHK NEWS WEB'].concat(newsTitles));
   }
 
   function refresh() {
@@ -1020,6 +1069,8 @@
   setInterval(applyWeather, 10 * 60 * 1000);   // 昼夜の切り替え
   loadWeather();
   setInterval(loadWeather, 30 * 60 * 1000);
+  loadNews();
+  setInterval(loadNews, 10 * 60 * 1000);
   if (/[?&]demo/.test(location.search)) startDemo();
 })();
 </script>
